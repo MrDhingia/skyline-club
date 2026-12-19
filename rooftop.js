@@ -1,6 +1,6 @@
 // The party terrace on the roof: red neon slat wall, long bar with red under-glow, gravel floor,
 // butterfly chairs, glass balustrade and the lift you arrive in.
-// Local coordinates: x east, z south, y up from the roof deck. The afterglow is in the west (-x).
+// Local coordinates: x east, z south, y up from the roof deck. The sunset glow is in the west (-x).
 import * as THREE from 'three'
 import { buildRig } from './lightrig.js'
 import { buildAtmos } from './atmos.js'
@@ -199,7 +199,7 @@ export function buildRooftop(scene, Y) {
   const doorLight = new THREE.PointLight(0xffb27a, 6, 7, 2); doorLight.position.set(14.6, 1.8, 18); root.add(doorLight)
   colliders.push([15.4, 14.4, 21.8, 21.8])
 
-  // lounge on the west side: butterfly chairs facing the afterglow, low tables with lanterns
+  // lounge on the west side: butterfly chairs facing the sunset glow, low tables with lanterns
   const lounge = [[-18.6, -10.5], [-19, -8], [-18.6, 9], [-19, 11.5], [-17.6, 15.5]]
   lounge.forEach(([x, z], i) => {
     const c = makeChair(mats); c.position.set(x, 0, z); c.rotation.y = -Math.PI / 2 + (Math.random() - .5) * .5; root.add(c)

@@ -13,8 +13,8 @@ const VRM_MAX = 25 * 1024 * 1024
 
 export function createNet(h) {
   let room
-  try { room = joinRoom({ appId: 'mrdhingia/afterglow-rooftop', identity: 'none' }, 'roof-1') }
-  catch (e) { console.warn('[afterglow] could not join the room:', e); return null }
+  try { room = joinRoom({ appId: 'mrdhingia/unmonday-rooftop', identity: 'none' }, 'roof-1') }
+  catch (e) { console.warn('[unmonday] could not join the room:', e); return null }
 
   const profile = room.makeUserState('profile', { n: '', g: 'm', a: '' }, { maxBytes: 200 })
   const pose = room.makeAction('pose')

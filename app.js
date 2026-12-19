@@ -29,7 +29,7 @@ const scene = new THREE.Scene()
 scene.fog = new THREE.FogExp2(ATM.uFogCol.value.getHex(), ATM.uFogDen.value)
 const camera = new THREE.PerspectiveCamera(isTouch ? 72 : 66, innerWidth / innerHeight, .05, 20000)
 
-// soft reflections everywhere: a small dusk environment (teal sky, warm afterglow in the west, red neon glow)
+// soft reflections everywhere: a small dusk environment (teal sky, warm sunset glow in the west, red neon glow)
 {
   const env = new THREE.Scene()
   const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader:
@@ -237,7 +237,7 @@ pname.addEventListener('keydown', e => { if (e.key === 'Enter' && !$('enter').di
 
 /* ---------------- your own VRM avatar (kept in this browser, sent to others peer to peer) ---------------- */
 const idb = (mode, fn) => new Promise((res, rej) => {
-  const r = indexedDB.open('afterglow', 1)
+  const r = indexedDB.open('afterglow', 1)       // storage name kept so visitors keep the VRM they saved
   r.onupgradeneeded = () => r.result.createObjectStore('kv')
   r.onerror = () => rej(r.error)
   r.onsuccess = () => { const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q?.result); tx.onerror = () => rej(tx.error) }
@@ -296,7 +296,7 @@ async function wearVRM(id, v) {
     const buf = await fetchVRM(v)
     if (others.all.get(id)?.v !== v) return
     others.wear(id, v, await parseVRM(buf.slice(0)))
-  } catch (e) { console.warn('[afterglow] VRM avatar', e) }
+  } catch (e) { console.warn('[unmonday] VRM avatar', e) }
 }
 
 /* ---------------- other people + chat ---------------- */
@@ -390,10 +390,10 @@ addEventListener('resize', () => {
 })
 
 // load the character models while the city builds; then dress the rooftop crowd with them too
-const avatarsReady = loadAvatars().catch(e => console.warn('[afterglow] avatars', e))
+const avatarsReady = loadAvatars().catch(e => console.warn('[unmonday] avatars', e))
 avatarsReady.then(() => drawPortraits(120, 168, (name, k, src) => {
   const c = document.querySelector(`#apick [data-a="${name}"] canvas`); c?.getContext('2d').drawImage(src, 0, 0, c.width, c.height)
-})).catch(e => console.warn('[afterglow] portraits', e))
+})).catch(e => console.warn('[unmonday] portraits', e))
 
 /* ---------------- loop ---------------- */
 const timer = new THREE.Timer(); timer.connect(document)

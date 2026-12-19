@@ -1,5 +1,5 @@
 // A fictional city at dusk around the tower: towers with lit windows, glowing streets,
-// streams of traffic, a dark sea to the north, hills on the horizon and an afterglow sky.
+// streams of traffic, a dark sea to the north, hills on the horizon and an sunset glow sky.
 import * as THREE from 'three'
 
 export const TOWER = { size: 44, height: 320 }
@@ -23,7 +23,7 @@ const LOG_F = `#include <common>
 const ATMO = /* glsl */`
 uniform vec3 uFogCol, uGlowCol, uGlowDir; uniform float uFogDen, uTime;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-// fog that turns warm in the direction of the afterglow, and thins with height
+// fog that turns warm in the direction of the sunset glow, and thins with height
 vec3 atmo(vec3 c, vec3 w){
   vec3 d = w - cameraPosition; float dist = length(d); vec3 v = d / dist;
   float g = pow(max(dot(normalize(v.xz + 1e-5), normalize(uGlowDir.xz)), 0.0), 3.0);
@@ -52,7 +52,7 @@ void main(){
   float r1 = fract(seed * 7.13 + .17), r2 = fract(seed * 13.7 + .31), r3 = fract(seed * 31.3);
   bool glassy = H > 70.0 ? r1 > 0.25 : r1 > 0.8;
   vec3 base = glassy ? mix(vec3(.035, .05, .065), vec3(.06, .075, .09), r2) : mix(vec3(.07, .065, .06), vec3(.11, .1, .09), r2);
-  // dusk light: cool sky from above, warm afterglow from the west
+  // dusk light: cool sky from above, warm sunset glow from the west
   float sky = N.y * .5 + .5;
   float warm = max(dot(N, uGlowDir), 0.0);
   vec3 lit = base * (vec3(.32, .42, .5) * sky + vec3(.9, .42, .22) * warm * .55 + .05);
@@ -163,9 +163,9 @@ void main(){
   vec3 top = vec3(.008, .012, .028), mid = vec3(.03, .085, .1);
   vec3 c = mix(mid, top, pow(y, .45));
   float g = pow(max(dot(normalize(d.xz + 1e-5), normalize(uGlowDir.xz)), 0.0), 2.2);
-  c += uGlowCol * g * exp(-y * 9.0) * 1.15;                       // afterglow band
+  c += uGlowCol * g * exp(-y * 9.0) * 1.15;                       // sunset glow band
   c += vec3(.9, .55, .3) * pow(max(dot(normalize(d.xz + 1e-5), normalize(uGlowDir.xz)), 0.0), 24.0) * exp(-y * 22.0) * .9;
-  // clouds: lit orange-red from underneath toward the afterglow, dusky violet-grey elsewhere
+  // clouds: lit orange-red from underneath toward the sunset glow, dusky violet-grey elsewhere
   float cd = clouds(d, uTime);
   float gl = pow(max(dot(normalize(d.xz + 1e-5), normalize(uGlowDir.xz)), 0.0), 1.6);
   vec3 cloudCol = mix(vec3(.05, .05, .08), vec3(.95, .32, .12), gl * exp(-y * 4.0)) + vec3(.4, .12, .05) * gl * exp(-y * 9.0);
