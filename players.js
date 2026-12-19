@@ -43,15 +43,15 @@ export function createPlayers(scene, Y) {
 
   function upsert(id, p) {
     let e = all.get(id)
-    if (e && e.g === p.g && e.n === p.n && e.v === (p.v || '')) return e
+    if (e && e.g === p.g && e.n === p.n && e.v === (p.v || '') && e.a === (p.a || '')) return e
     const keep = e ? { x: e.x, z: e.z, yaw: e.yaw, tx: e.tx, tz: e.tz, tyaw: e.tyaw, seen: e.seen } : null
     if (e) remove(id)
     const seed = hash(id)
-    const body = makeAvatar(p.g, seed)
+    const body = makeAvatar(p.g, seed, p.a)
     const tag = label(p.n, { stroke: 'rgba(255,59,31,.7)' }); tag.position.y = 2.0; body.add(tag)
     const shadow = blobShadow(.85); body.add(shadow)
     root.add(body)
-    e = { id, n: p.n, g: p.g, v: p.v || '', body, tag, bubble: null, bubbleT: 0, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, tyaw: 0, m: false, ph: 0, seen: false, ...keep }
+    e = { id, n: p.n, g: p.g, v: p.v || '', a: p.a || '', body, tag, bubble: null, bubbleT: 0, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, tyaw: 0, m: false, ph: 0, seen: false, ...keep }
     body.visible = !!e.seen
     all.set(id, e)
     return e

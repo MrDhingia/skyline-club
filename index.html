@@ -54,18 +54,29 @@ h1{font-weight:800;font-size:clamp(2rem,9.2vw,6.4rem);letter-spacing:.04em;line-
 #joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(255,59,31,.55);box-shadow:0 0 18px rgba(255,59,31,.6)}
 .touch #cross{display:none}
 @media (max-width:640px){.brand small{display:none}#hint{font-size:.6rem}}
-#who{display:flex;flex-direction:column;gap:12px;align-items:center;margin:0 auto 22px;max-width:320px}
-#pname{width:100%;padding:13px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(10,10,14,.55);color:#f3ece6;
+#who{display:flex;flex-direction:column;gap:12px;align-items:center;margin:0 auto 22px;max-width:560px}
+#pname{width:100%;max-width:320px;padding:13px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(10,10,14,.55);color:#f3ece6;
   font:600 1rem Syne,system-ui,sans-serif;text-align:center;letter-spacing:.04em;outline:none}
 #pname:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(255,59,31,.25)}
 .gpick{display:flex;gap:8px}
 .gpick button{padding:9px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:transparent;color:rgba(243,236,230,.7);
   font:700 .74rem 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .vpick{display:flex;gap:8px;align-items:center}
-#vlabel,#vclear{padding:8px 16px;border-radius:999px;border:1px dashed rgba(255,255,255,.25);background:transparent;color:rgba(243,236,230,.62);
-  font:600 .66rem 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
-#vlabel:hover,#vclear:hover{border-color:var(--red);color:#fff}
-#vlabel.on{border-style:solid;border-color:#7aa2ff;color:#fff;box-shadow:0 0 16px rgba(80,120,255,.35)}
+#vclear{padding:6px 14px;border-radius:999px;border:1px dashed rgba(255,255,255,.25);background:transparent;color:rgba(243,236,230,.62);
+  font:600 .62rem 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+#vclear:hover{border-color:var(--red);color:#fff}
+.apick{display:grid;grid-template-columns:repeat(7,62px);gap:6px;justify-content:center}
+.apick button{position:relative;padding:0 0 4px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(10,10,14,.5);
+  color:rgba(243,236,230,.72);cursor:pointer;display:flex;flex-direction:column;align-items:center;overflow:hidden;transition:border-color .2s,box-shadow .2s,transform .2s}
+.apick button:hover{border-color:rgba(255,255,255,.4);transform:translateY(-2px)}
+.apick button.on{border-color:var(--red);color:#fff;box-shadow:0 0 0 1px var(--red) inset,0 0 18px rgba(255,59,31,.4);background:rgba(255,59,31,.12)}
+.apick canvas{width:100%;aspect-ratio:120/168;display:block;background:radial-gradient(circle at 50% 40%,rgba(255,80,60,.18),transparent 70%)}
+
+.apick span{font:700 .5rem 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.apick .up{width:100%;aspect-ratio:120/168;display:grid;place-items:center;font:300 1.4rem Syne,system-ui;font-style:normal;color:rgba(243,236,230,.5);
+  border-bottom:1px dashed rgba(255,255,255,.18)}
+#vtile.has .up{color:#9db6ff}
+@media (max-width:520px){.apick{grid-template-columns:repeat(4,62px)}}
 #vinfo{min-height:1em;font:500 .7rem 'JetBrains Mono',monospace;letter-spacing:.06em;color:rgba(243,236,230,.55)}
 #vinfo.err{color:#ff7a66}
 .gpick button.on{background:rgba(255,59,31,.18);border-color:var(--red);color:#fff;box-shadow:0 0 18px rgba(255,59,31,.35)}
@@ -104,20 +115,22 @@ h1{font-weight:800;font-size:clamp(2rem,9.2vw,6.4rem);letter-spacing:.04em;line-
     <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <form id="who" autocomplete="off" onsubmit="return false">
       <input id="pname" maxlength="18" placeholder="Your name" aria-label="Your name" spellcheck="false">
-      <div class="gpick" role="radiogroup" aria-label="Avatar">
-        <button type="button" data-g="m" class="on" role="radio" aria-checked="true">Male</button>
-        <button type="button" data-g="f" role="radio" aria-checked="false">Female</button>
+      <div class="apick" id="apick" role="radiogroup" aria-label="Choose your avatar">
+        <button type="button" data-a="kate" role="radio"><canvas width="120" height="168"></canvas><span>Kate</span></button>
+        <button type="button" data-a="lydia" role="radio"><canvas width="120" height="168"></canvas><span>Lydia</span></button>
+        <button type="button" data-a="erika" role="radio"><canvas width="120" height="168"></canvas><span>Erika</span></button>
+        <button type="button" data-a="kyle" role="radio"><canvas width="120" height="168"></canvas><span>Kyle</span></button>
+        <button type="button" data-a="robert" role="radio"><canvas width="120" height="168"></canvas><span>Robert</span></button>
+        <button type="button" data-a="bizdude" role="radio"><canvas width="120" height="168"></canvas><span>Biz Dude</span></button>
+        <button type="button" data-a="vrm" role="radio" id="vtile"><i class="up">+</i><span id="vlabel">Your VRM</span></button>
       </div>
-      <div class="vpick">
-        <label for="vfile" id="vlabel">Or wear your own VRM avatar</label>
-        <input type="file" id="vfile" accept=".vrm" hidden>
-        <button type="button" id="vclear" hidden aria-label="Stop using my VRM avatar">Remove</button>
-      </div>
+      <input type="file" id="vfile" accept=".vrm" hidden>
+      <div class="vpick"><button type="button" id="vclear" hidden aria-label="Stop using my VRM avatar">Remove my VRM</button></div>
       <div id="vinfo" aria-live="polite"></div>
     </form>
     <button id="enter" disabled>Building the city…</button>
     <div class="prog" id="prog">Best with sound on</div>
-    <div class="keys" id="keys">WASD / arrows to walk · mouse to look · Shift to stroll faster</div>
+    <div class="keys" id="keys">WASD / arrows to walk · mouse to look · scroll to see yourself</div>
   </div>
 </div>
 
@@ -129,7 +142,7 @@ h1{font-weight:800;font-size:clamp(2rem,9.2vw,6.4rem);letter-spacing:.04em;line-
   </div>
   <div id="cross"></div>
   <div id="toast"></div>
-  <div id="hint">Click to look around · WASD to walk · T to chat · Esc to free the mouse</div>
+  <div id="hint">Click to look around · WASD to walk · scroll to see yourself · T to chat</div>
 </div>
 <div id="joy" class="hide"><i></i></div>
 <div id="chat" class="hide">

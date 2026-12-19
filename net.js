@@ -1,6 +1,6 @@
 // Live connection between everyone on the roof. Peer to peer over WebRTC (Trystero), found through
 // public Nostr relays: no server of our own, no accounts, no keys. Each visitor publishes a small
-// profile (name + avatar), sends their position ~10 times a second, and chat messages go to everyone.
+// profile (name + chosen avatar), sends their position ~10 times a second, and chat messages go to everyone.
 // A visitor's own VRM avatar file travels peer to peer too: the profile carries its fingerprint, anyone
 // who hasn't got it asks the room, and only its owner answers, straight to the one who asked.
 import { joinRoom } from 'trystero'
@@ -8,7 +8,7 @@ import { joinRoom } from 'trystero'
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n)
 export const cleanName = s => clean(s, 18)
 export const cleanText = s => clean(s, 160)
-const VID = /^[0-9a-f]{24}$/
+const VID = /^[0-9a-f]{24}$/, AID = /^[a-z]{2,12}$/
 const VRM_MAX = 25 * 1024 * 1024
 
 export function createNet(h) {
@@ -16,7 +16,7 @@ export function createNet(h) {
   try { room = joinRoom({ appId: 'mrdhingia/afterglow-rooftop', identity: 'none' }, 'roof-1') }
   catch (e) { console.warn('[afterglow] could not join the room:', e); return null }
 
-  const profile = room.makeUserState('profile', { n: '', g: 'm' }, { maxBytes: 200 })
+  const profile = room.makeUserState('profile', { n: '', g: 'm', a: '' }, { maxBytes: 200 })
   const pose = room.makeAction('pose')
   const chat = room.makeAction('chat')
   const names = new Map()
@@ -27,7 +27,7 @@ export function createNet(h) {
   profile.onChange((v, c) => {
     if (c.self) return
     if (c.removed || !v || !c.online) { if (names.has(c.userId)) { h.leave(c.userId, names.get(c.userId)); names.delete(c.userId) } return }
-    const p = { n: cleanName(v.n) || 'Guest', g: v.g === 'f' ? 'f' : 'm', v: VID.test(v.v) ? v.v : '' }
+    const p = { n: cleanName(v.n) || 'Guest', g: v.g === 'f' ? 'f' : 'm', v: VID.test(v.v) ? v.v : '', a: AID.test(v.a) ? v.a : '' }
     const isNew = !names.has(c.userId)
     names.set(c.userId, p.n)
     h.profile(c.userId, p, isNew)
@@ -61,7 +61,7 @@ export function createNet(h) {
 
   let lastPose = 0, lastChat = 0
   return {
-    setProfile: (n, g, v) => profile.set({ n: cleanName(n), g, v: VID.test(v) ? v : '' }),
+    setProfile: (n, g, v, a) => profile.set({ n: cleanName(n), g, v: VID.test(v) ? v : '', a: AID.test(a) ? a : '' }),
     shareVRM(id, buf) { mine = id && buf ? { id, buf } : null },
     requestVRM(v) { if (!VID.test(v)) return; wanted.add(v); vreq.send({ v }).catch(() => {}) },
     sendPose(x, z, yaw, moving) {

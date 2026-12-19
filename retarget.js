@@ -61,7 +61,7 @@ export const bindRig = (root, desc) => bindByName(root, desc)
 /* ---------- helpers: everything is measured relative to the rig's root object ---------- */
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion()
 function space(rig) {
-  rig.root.updateMatrixWorld(true)
+  rig.root.updateWorldMatrix(true, true)              // parents too: a figure already placed in the world
   const inv = rig.root.matrixWorld.clone().invert(), rq = rig.root.getWorldQuaternion(Q()).invert()
   return { P: o => o.getWorldPosition(V()).applyMatrix4(inv), R: o => rq.clone().multiply(o.getWorldQuaternion(Q())), M: o => inv.clone().multiply(o.matrixWorld) }
 }

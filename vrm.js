@@ -31,8 +31,7 @@ export function dressVRM(body, vrm, height = 0) {
   const u = body.userData
   if (u.model) { u.mixer?.stopAllAction(); body.remove(u.model) }
   if (u.vrm) disposeVRM(u.vrm)
-  // VRM faces +Z like the CC0 files, so it gets the same half turn and the dance code applies as is
-  const model = new THREE.Group(); model.rotation.y = Math.PI; model.add(vrm.scene)
+  const model = new THREE.Group(); model.add(vrm.scene)   // VRMs face +Z; players.js turns the body to where its owner looks
   let baseY = 0
   if (height) {                                            // scale to a set height, feet on the floor
     vrm.scene.updateMatrixWorld(true)
@@ -45,7 +44,7 @@ export function dressVRM(body, vrm, height = 0) {
   for (const k of ['idle', 'walk', 'dance']) { A[k] = mixer.clipAction(applyMotion(rig, M[k])); A[k].play(); A[k].setEffectiveWeight(0) }
   A.idle.time = Math.random() * A.idle.getClip().duration; A.dance.time = Math.random() * A.dance.getClip().duration
   Object.assign(u, { mixer, A, model, baseY, vrm, w: { idle: 1, walk: 0, dance: 0 } })
-  u.dancing ??= Math.random() < .6
+  u.dancing ??= Math.random() < .3
 }
 
 export function disposeVRM(vrm) {

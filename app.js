@@ -9,7 +9,7 @@ import { buildRooftop, EDGE } from './rooftop.js'
 import { createAudio } from './audio.js'
 import { createNet, cleanName } from './net.js'
 import { createPlayers } from './players.js'
-import { loadAvatars } from './avatar.js'
+import { loadAvatars, CAST, genderOf, drawPortraits } from './avatar.js'
 import { parseVRM, disposeVRM, VRM_MAX } from './vrm.js'
 
 const $ = id => document.getElementById(id)
@@ -158,9 +158,25 @@ function stepPlayer(dt) {
   collide()
   const moving = Math.hypot(f, s) > .1
   player.bob += dt * (moving ? speed * 2.4 : 0)
-  camera.position.set(player.x, Y + EYE + (moving ? Math.sin(player.bob) * .025 : 0), player.z)
+  player.moving = moving
   camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'))
+  // scroll (or V) to step back and see yourself; all the way in is first person
+  view.d += (view.want - view.d) * (1 - Math.exp(-dt * 8))
+  if (view.d < .15) camera.position.set(player.x, Y + EYE + (moving ? Math.sin(player.bob) * .025 : 0), player.z)
+  else {
+    camera.position.set(0, 0, view.d).applyQuaternion(camera.quaternion).add(new THREE.Vector3(player.x, Y + EYE - .05 + view.d * .08, player.z))
+    camera.position.y = Math.max(camera.position.y, Y + .35)
+  }
 }
+const view = { d: 0, want: 0 }
+const VIEW_MAX = 7
+addEventListener('wheel', e => {
+  if (!walking || e.target.closest?.('#chat')) return
+  view.want = THREE.MathUtils.clamp(view.want + e.deltaY * .004, 0, VIEW_MAX)
+  if (view.want < .4 && e.deltaY < 0) view.want = 0
+  else if (view.want > 0 && view.want < 1.6 && e.deltaY > 0) view.want = 1.6     // jump straight out past your own head
+}, { passive: true })
+addEventListener('keydown', e => { if (walking && !typing() && e.code === 'KeyV') view.want = view.want > 0 ? 0 : 3.2 })
 
 /* ---------------- intro shot + arrival glide ---------------- */
 let introT = 0, glide = null
@@ -191,12 +207,25 @@ const toastEl = $('toast'); let toastT
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600) }
 
 /* ---------------- who you are ---------------- */
-let gender = localStorage.getItem('ag-g') === 'f' ? 'f' : 'm'
+// pick one of the six avatars, or your own VRM; others are told which, so they see the same one
+const PRESETS = [...CAST.f, ...CAST.m]
+let choice = localStorage.getItem('ag-a') || ''
+if (!PRESETS.includes(choice) && choice !== 'vrm') choice = localStorage.getItem('ag-g') === 'f' ? 'kate' : 'kyle'
+let lastPreset = PRESETS.includes(choice) ? choice : PRESETS.includes(localStorage.getItem('ag-p')) ? localStorage.getItem('ag-p') : 'kyle'
+let gender = genderOf(lastPreset)
 const pname = $('pname'); pname.value = localStorage.getItem('ag-n') || ''
-const gbtns = [...document.querySelectorAll('.gpick button')]
-const setG = g => { gender = g; gbtns.forEach(b => { b.classList.toggle('on', b.dataset.g === g); b.setAttribute('aria-checked', b.dataset.g === g) }) }
-setG(gender)
-gbtns.forEach(b => b.onclick = () => setG(b.dataset.g))
+const atiles = [...document.querySelectorAll('#apick button')]
+function markPick() {
+  if (choice === 'vrm' && !myVRM) choice = lastPreset
+  atiles.forEach(b => { const on = b.dataset.a === choice; b.classList.toggle('on', on); b.setAttribute('aria-checked', on) })
+}
+const sendProfile = () => { net?.setProfile(myName, gender, choice === 'vrm' ? myVRM?.id : '', choice === 'vrm' ? '' : choice); updateSelf() }
+function pick(a) {
+  if (a === 'vrm' && (!myVRM || choice === 'vrm')) { $('vfile').click(); return }   // no file yet, or pick another
+  choice = a; if (a !== 'vrm') { lastPreset = a; gender = genderOf(a) }
+  markPick(); sendProfile()
+}
+atiles.forEach(b => b.onclick = () => pick(b.dataset.a))
 pname.addEventListener('keydown', e => { if (e.key === 'Enter' && !$('enter').disabled) $('enter').click() })
 
 /* ---------------- your own VRM avatar (kept in this browser, sent to others peer to peer) ---------------- */
@@ -212,11 +241,13 @@ let myVRM = null                                       // { id, buf, name }
 const vinfo = $('vinfo'), vlabel = $('vlabel'), vclear = $('vclear')
 function showVRM(msg, err) {
   vinfo.textContent = msg; vinfo.classList.toggle('err', !!err)
-  vlabel.classList.toggle('on', !!myVRM); vclear.hidden = !myVRM
-  vlabel.textContent = myVRM ? 'Change VRM' : 'Or wear your own VRM avatar'
+  $('vtile').classList.toggle('has', !!myVRM); vclear.hidden = !myVRM
+  vlabel.textContent = myVRM ? myVRM.name.slice(0, 10) : 'Your VRM'
+  markPick()
 }
 const vrmReady = v => showVRM(`${v.name} · ${MB(v.buf.byteLength)} · others will see this avatar`)
-idb('readonly', st => st.get('vrm')).then(v => { if (v?.id && v.buf instanceof ArrayBuffer) { myVRM = v; vrmReady(v) } }).catch(() => {})
+markPick()
+idb('readonly', st => st.get('vrm')).then(v => { if (v?.id && v.buf instanceof ArrayBuffer) { myVRM = v; if (localStorage.getItem('ag-a') === 'vrm') choice = 'vrm'; vrmReady(v) } }).catch(() => {})
 $('vfile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return
   if (f.size > VRM_MAX) return showVRM(`That file is ${MB(f.size)}: the limit is 25 MB`, true)
@@ -226,13 +257,13 @@ $('vfile').onchange = async e => {
     disposeVRM(await parseVRM(buf.slice(0)))           // make sure it really is a VRM before keeping it
     myVRM = { id: await fingerprint(buf), buf, name: cleanName(f.name.replace(/\.vrm$/i, '')) || 'avatar' }
     idb('readwrite', st => st.put(myVRM, 'vrm')).catch(() => {})
-    vrmReady(myVRM)
-    if (net) { net.shareVRM(myVRM.id, myVRM.buf); net.setProfile(myName, gender, myVRM.id) }
+    choice = 'vrm'; vrmReady(myVRM)
+    if (net) { net.shareVRM(myVRM.id, myVRM.buf); sendProfile() }
   } catch (err) { myVRM = null; showVRM('That file is not a VRM avatar', true) }
 }
 vclear.onclick = () => {
-  myVRM = null; idb('readwrite', st => st.delete('vrm')).catch(() => {}); showVRM('')
-  if (net) { net.shareVRM(null); net.setProfile(myName, gender, '') }
+  myVRM = null; choice = lastPreset; idb('readwrite', st => st.delete('vrm')).catch(() => {}); showVRM('')
+  if (net) { net.shareVRM(null); sendProfile() }
 }
 
 // other visitors' VRMs: fetched once per file, checked against the fingerprint they announced
@@ -263,6 +294,16 @@ async function wearVRM(id, v) {
 
 /* ---------------- other people + chat ---------------- */
 const others = createPlayers(scene, Y)
+// you, as others see you: shown when you step back from first person
+const SELF = '__me'
+function updateSelf() {
+  if (!entered) return
+  const v = choice === 'vrm' ? myVRM?.id || '' : ''
+  const before = others.all.get(SELF)?.body
+  const e = others.profile(SELF, { n: myName, g: gender, v, a: choice === 'vrm' ? '' : choice })
+  e.tag.visible = false; e.body.userData.dancing = false
+  if (v && e.body !== before) parseVRM(myVRM.buf.slice(0)).then(vrm => others.wear(SELF, v, vrm)).catch(() => {})
+}
 let net = null, myName = ''
 const clog = $('clog'), cin = $('cin')
 function logLine(name, text, cls) {
@@ -291,7 +332,7 @@ function startNet() {
     return
   }
   if (myVRM) net.shareVRM(myVRM.id, myVRM.buf)
-  net.setProfile(myName, gender, myVRM?.id)
+  sendProfile()
   logLine('', 'Connected. Anyone who comes up will appear here.', 'sys')
 }
 function openChat() {
@@ -316,9 +357,10 @@ let entered = false
 $('enter').onclick = () => {
   if (entered) return; entered = true; $('enter').disabled = true
   myName = cleanName(pname.value) || 'Guest ' + Math.floor(100 + Math.random() * 900)
-  localStorage.setItem('ag-n', cleanName(pname.value)); localStorage.setItem('ag-g', gender)
+  localStorage.setItem('ag-n', cleanName(pname.value)); localStorage.setItem('ag-g', gender); localStorage.setItem('ag-a', choice); localStorage.setItem('ag-p', lastPreset)
   pname.blur()
   $('chat').classList.remove('hide')
+  updateSelf()
   try { startNet() } catch (e) { console.warn('net', e) }
   try { audio = createAudio(); audio.start(); audio.setMuted(muted) } catch (e) { console.warn('audio', e) }
   $('intro').classList.add('out'); $('hud').classList.remove('hide')
@@ -334,6 +376,9 @@ addEventListener('resize', () => {
 
 // load the character models while the city builds; then dress the rooftop crowd with them too
 const avatarsReady = loadAvatars().catch(e => console.warn('[afterglow] avatars', e))
+avatarsReady.then(() => drawPortraits(120, 168, (name, k, src) => {
+  const c = document.querySelector(`#apick [data-a="${name}"] canvas`); c?.getContext('2d').drawImage(src, 0, 0, c.width, c.height)
+})).catch(e => console.warn('[afterglow] portraits', e))
 
 /* ---------------- loop ---------------- */
 const timer = new THREE.Timer(); timer.connect(document)
@@ -357,6 +402,10 @@ renderer.setAnimationLoop(() => {
     audio.listen(d, side, Math.max(0, edge))
   }
   others.update(dt, ATM.uTime.value)
+  if (walking) {
+    others.pose(SELF, { x: player.x, z: player.z, yaw: player.yaw, m: !!player.moving })
+    const me = others.all.get(SELF); if (me) me.body.visible = view.d > .5
+  }
   if (net && walking) net.sendPose(player.x, player.z, player.yaw, keys.size > 0 || move.x !== 0 || move.y !== 0)
   grade.uniforms.uTime.value = ATM.uTime.value
   composer.render()
