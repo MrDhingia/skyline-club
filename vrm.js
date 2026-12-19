@@ -40,7 +40,7 @@ export function dressVRM(body, vrm, height = 0) {
   }
   model.position.y = baseY
   body.add(model)
-  const rig = bindVRM(vrm), M = motions(), mixer = new THREE.AnimationMixer(vrm.scene), A = {}
+  const rig = bindVRM(vrm), M = motions(u), mixer = new THREE.AnimationMixer(vrm.scene), A = {}
   for (const k of ['idle', 'walk', 'dance']) { A[k] = mixer.clipAction(applyMotion(rig, M[k])); A[k].play(); A[k].setEffectiveWeight(0) }
   A.idle.time = Math.random() * A.idle.getClip().duration; A.dance.time = Math.random() * A.dance.getClip().duration
   Object.assign(u, { mixer, A, model, baseY, vrm, w: { idle: 1, walk: 0, dance: 0 } })

@@ -9,5 +9,6 @@ and no accounts. Anyone can wear their own VRM avatar.
 ## Credits
 - Male and Female avatars: AFTERGLOW's own models
 - Avatars: Kate, Lydia, Erika, Kyle, Robert and Biz Dude from [100Avatars](https://github.com/polygonalmind/100avatars) by [Polygonal Mind](https://www.polygonalmind.com), CC0
-- Idle, walk and dance: Idle_Loop, Walk_Loop and Dance_Loop from the Universal Animation Library by [Quaternius](https://quaternius.itch.io/universal-animation-library), CC0
+- Walk: Walk_Loop from the Universal Animation Library by [Quaternius](https://quaternius.itch.io/universal-animation-library), CC0
+- Idles and dances: [Mixamo](https://www.mixamo.com) animations (Happy Idle, Bored, Hip Hop Dancing, Silly Dancing, Dancing Running Man), used under Adobe's Mixamo terms
 - [three.js](https://threejs.org) (MIT), [@pixiv/three-vrm](https://github.com/pixiv/three-vrm) (MIT), [Trystero](https://github.com/dmotz/trystero) (MIT)

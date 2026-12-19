@@ -2,8 +2,9 @@
 // are grown-up characters from "100Avatars" by Polygonal Mind, released into the public domain (CC0) as VRM
 // files: Kate, Lydia and Erika, Kyle, Robert and Biz Dude. A visitor's pick is shared, so everyone sees the
 // same person; without one, one is picked from their id. All are scaled to one height.
-// Their idle, walk and dance are Idle_Loop, Walk_Loop and Dance_Loop from Quaternius's Universal Animation
-// Library (CC0, models/cc0-moves.glb); retarget.js carries those onto any humanoid rig.
+// Their walk is Walk_Loop from Quaternius's Universal Animation Library (CC0, models/cc0-moves.glb). The gentle
+// idles and the dances are Mixamo animations (models/mixamo-moves.glb), used inside this site under Adobe's
+// Mixamo terms. Each visitor gets one idle and one dance; retarget.js carries them onto any humanoid rig.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js'
@@ -20,6 +21,7 @@ const GLB = { male: 'afterglow-male.glb', female: 'afterglow-female.glb' }      
 const RIM = { f: 0xff3d9a, m: 0x3d7bff }
 
 const MOTION = {}, FILES = new Map()
+const IDLES = ['idle_happy', 'idle_bored'], DANCES = ['dance_hiphop', 'dance_silly', 'dance_runningman']
 let ready = null
 export function loadAvatars() {
   if (ready) return ready
@@ -27,11 +29,10 @@ export function loadAvatars() {
   const get = url => new Promise((res, rej) => loader.load(url, res, undefined, rej))
   // start fetching the avatar files now; each is parsed per visitor
   for (const n of [...CAST.f, ...CAST.m]) if (!GLB[n]) fileOf(n)
-  ready = get('./models/cc0-moves.glb').then(moves => {
+  ready = Promise.all([get('./models/cc0-moves.glb'), get('./models/mixamo-moves.glb')]).then(([ual, mix]) => {
     // body-frame motion of every clip, sampled once and then fitted to each avatar
-    const clip = n => moves.animations.find(c => c.name === n)
-    for (const [k, n] of [['idle', 'Idle_Loop'], ['walk', 'Walk_Loop'], ['dance', 'Dance_Loop']])
-      MOTION[k] = sampleMotion(SkeletonUtils.clone(moves.scene), RIG_UAL, clip(n))
+    MOTION.walk = sampleMotion(SkeletonUtils.clone(ual.scene), RIG_UAL, ual.animations.find(c => c.name === 'Walk_Loop'))
+    for (const n of [...IDLES, ...DANCES]) MOTION[n] = sampleMotion(SkeletonUtils.clone(mix.scene), RIG_MIXAMO, mix.animations.find(c => c.name === n))
   })
   return ready
 }
@@ -39,7 +40,12 @@ const fileOf = n => {
   if (!FILES.has(n)) FILES.set(n, fetch(`./models/cc0-${n}.vrm`).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer() }))
   return FILES.get(n)
 }
-export const motions = () => MOTION
+// this avatar's own moves: one gentle idle and one dance, picked once
+export function motions(u = {}) {
+  const any = a => a[Math.floor(Math.random() * a.length)]
+  u.moves ??= { idle: any(IDLES), dance: any(DANCES) }
+  return { idle: MOTION[u.moves.idle], walk: MOTION.walk, dance: MOTION[u.moves.dance] }
+}
 
 // lift the toon shading for the dark party lighting and add the soft pink / blue edge glow
 function light(vrm, rim) {
@@ -92,9 +98,11 @@ async function dressGLB(g, name, k) {
   const model = SkeletonUtils.clone(src.root)
   model.scale.multiplyScalar(src.scale); model.position.y = -src.minY
   g.add(model)
-  if (!src.clips) { const rig = bindRig(model, RIG_MIXAMO); src.clips = Object.fromEntries(['idle', 'walk', 'dance'].map(c => [c, applyMotion(rig, MOTION[c])])) }
+  const M = motions(g.userData); src.clips ??= {}
+  let rig = null
+  for (const c of ['idle', 'walk', 'dance']) src.clips[M[c].name] ??= applyMotion(rig ??= bindRig(model, RIG_MIXAMO), M[c])
   const mixer = new THREE.AnimationMixer(model), A = {}
-  for (const c of ['idle', 'walk', 'dance']) { A[c] = mixer.clipAction(src.clips[c]); A[c].play(); A[c].setEffectiveWeight(0) }
+  for (const c of ['idle', 'walk', 'dance']) { A[c] = mixer.clipAction(src.clips[M[c].name]); A[c].play(); A[c].setEffectiveWeight(0) }
   A.idle.time = Math.random() * A.idle.getClip().duration; A.dance.time = Math.random() * A.dance.getClip().duration
   const by = {}; model.traverse(o => { by[o.name] ??= o })
   const bones = Object.fromEntries(Object.entries(MIXAMO_VIBE).map(([h, n]) => [h, by[n]]).filter(([, o]) => o))
@@ -129,7 +137,7 @@ export async function drawPortraits(w, h, each) {
   const cam = new THREE.PerspectiveCamera(22, w / h, .1, 30); cam.position.set(0, .95, 5.6); cam.lookAt(0, .88, 0)
   try {
     for (const k of ['f', 'm']) for (const name of CAST[k]) {
-      const g = new THREE.Group(); g.userData = {}
+      const g = new THREE.Group(); g.userData = { moves: { idle: 'idle_happy', dance: 'dance_hiphop' } }
       let vrm = null
       if (GLB[name]) await dressGLB(g, name, k)
       else { vrm = await parseVRM((await fileOf(name)).slice(0)); light(vrm, RIM[k]); dressVRM(g, vrm, AVATAR_HEIGHT) }
