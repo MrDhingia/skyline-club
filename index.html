@@ -44,6 +44,10 @@ h1{font-weight:800;font-size:clamp(1.5rem,7.4vw,5.2rem);white-space:nowrap;width
 .ctl button{height:38px;padding:0 15px;border-radius:999px;background:rgba(10,10,14,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);
   font-family:'JetBrains Mono',monospace;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .ctl button.on{color:#fff;border-color:rgba(255,59,31,.7);box-shadow:0 0 16px rgba(255,59,31,.35)}
+#bview{display:none}.touch #bview{display:block}
+/* phones: the buttons get their own row under the logo, chat sits below them, tips go to the bottom */
+@media (max-width:640px){.ctl{top:50px;left:12px;right:12px;justify-content:flex-end;gap:6px}.ctl button{height:32px;padding:0 11px;font-size:.6rem;letter-spacing:.08em}
+  .touch #chat{top:94px}.touch #hint{top:auto;bottom:18px;white-space:normal;width:calc(100vw - 32px);text-align:center;border-radius:14px}}
 #hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:9px 16px;border-radius:999px;background:rgba(10,10,14,.5);backdrop-filter:blur(8px);
   font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--dim);letter-spacing:.06em;white-space:nowrap;pointer-events:none!important;transition:opacity 1s}
 #cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none!important}
@@ -102,7 +106,7 @@ h1{font-weight:800;font-size:clamp(1.5rem,7.4vw,5.2rem);white-space:nowrap;width
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","trystero":"https://esm.sh/trystero@0.27.0","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js",
- "./app.js":"./app.js?v=12","./atmos.js":"./atmos.js?v=12","./audio.js":"./audio.js?v=12","./avatar.js":"./avatar.js?v=12","./city.js":"./city.js?v=12","./lightrig.js":"./lightrig.js?v=12","./net.js":"./net.js?v=12","./players.js":"./players.js?v=12","./retarget.js":"./retarget.js?v=12","./rooftop.js":"./rooftop.js?v=12","./vrm.js":"./vrm.js?v=12"}}
+ "./app.js":"./app.js?v=13","./atmos.js":"./atmos.js?v=13","./audio.js":"./audio.js?v=13","./avatar.js":"./avatar.js?v=13","./city.js":"./city.js?v=13","./lightrig.js":"./lightrig.js?v=13","./net.js":"./net.js?v=13","./players.js":"./players.js?v=13","./retarget.js":"./retarget.js?v=13","./rooftop.js":"./rooftop.js?v=13","./vrm.js":"./vrm.js?v=13"}}
 </script>
 </head>
 <body>
@@ -141,6 +145,7 @@ h1{font-weight:800;font-size:clamp(1.5rem,7.4vw,5.2rem);white-space:nowrap;width
   <div class="brand"><b>Skyline Club</b><small id="nowp">ROOFTOP · 320 M</small></div>
   <div class="ctl">
     <span id="online">● 1 on the roof</span>
+    <button id="bview" title="Step back to see yourself">View</button>
     <button id="bnext" title="Next track (N)">Next track</button>
     <button id="bdance">Dance</button>
     <button id="bsound" class="on">Sound on</button>
@@ -155,6 +160,6 @@ h1{font-weight:800;font-size:clamp(1.5rem,7.4vw,5.2rem);white-space:nowrap;width
   <form id="cform" autocomplete="off"><input id="cin" maxlength="160" placeholder="Press T or Enter to chat" spellcheck="false"><button id="csend" type="submit" aria-label="Send">↵</button></form>
 </div>
 
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>

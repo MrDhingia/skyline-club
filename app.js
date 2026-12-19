@@ -184,6 +184,7 @@ addEventListener('wheel', e => {
   else if (view.want > 0 && view.want < 1.6 && e.deltaY > 0) view.want = 1.6     // jump straight out past your own head
 }, { passive: true })
 addEventListener('keydown', e => { if (walking && !typing() && e.code === 'KeyV') view.want = view.want > 0 ? 0 : 3.2 })
+$('bview').onclick = e => { e.currentTarget.blur(); if (walking) view.want = view.want > 0 ? 0 : 3.2 }    // phones: no scroll wheel
 
 /* ---------------- intro shot + arrival glide ---------------- */
 let introT = 0, glide = null
@@ -390,7 +391,7 @@ $('enter').onclick = () => {
   try { audio = createAudio(); audio.setTrack(track); audio.start(); audio.setMuted(muted) } catch (e) { console.warn('audio', e) }
   $('intro').classList.add('out'); $('hud').classList.remove('hide')
   glide = { p0: camera.position.clone(), q0: camera.quaternion.clone(), k: 0, dur: 5 }
-  if (isTouch) $('hint').textContent = 'Left thumb to walk · right thumb to look'
+  if (isTouch) $('hint').textContent = 'Left thumb to walk · right thumb to look · View to see yourself'
   setTimeout(() => { $('hint').style.opacity = 0 }, 9000)
 }
 
