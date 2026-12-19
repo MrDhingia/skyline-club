@@ -102,7 +102,7 @@ h1{font-weight:800;font-size:clamp(1.5rem,7.4vw,5.2rem);white-space:nowrap;width
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","trystero":"https://esm.sh/trystero@0.27.0","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js",
- "./app.js":"./app.js?v=11","./atmos.js":"./atmos.js?v=11","./audio.js":"./audio.js?v=11","./avatar.js":"./avatar.js?v=11","./city.js":"./city.js?v=11","./lightrig.js":"./lightrig.js?v=11","./net.js":"./net.js?v=11","./players.js":"./players.js?v=11","./retarget.js":"./retarget.js?v=11","./rooftop.js":"./rooftop.js?v=11","./vrm.js":"./vrm.js?v=11"}}
+ "./app.js":"./app.js?v=12","./atmos.js":"./atmos.js?v=12","./audio.js":"./audio.js?v=12","./avatar.js":"./avatar.js?v=12","./city.js":"./city.js?v=12","./lightrig.js":"./lightrig.js?v=12","./net.js":"./net.js?v=12","./players.js":"./players.js?v=12","./retarget.js":"./retarget.js?v=12","./rooftop.js":"./rooftop.js?v=12","./vrm.js":"./vrm.js?v=12"}}
 </script>
 </head>
 <body>
@@ -138,15 +138,16 @@ h1{font-weight:800;font-size:clamp(1.5rem,7.4vw,5.2rem);white-space:nowrap;width
 </div>
 
 <div id="hud" class="hide">
-  <div class="brand"><b>Skyline Club</b><small>ROOFTOP · 320 M</small></div>
+  <div class="brand"><b>Skyline Club</b><small id="nowp">ROOFTOP · 320 M</small></div>
   <div class="ctl">
     <span id="online">● 1 on the roof</span>
+    <button id="bnext" title="Next track (N)">Next track</button>
     <button id="bdance">Dance</button>
     <button id="bsound" class="on">Sound on</button>
   </div>
   <div id="cross"></div>
   <div id="toast"></div>
-  <div id="hint">Click to look around · WASD to walk · scroll to see yourself · B to dance · T to chat</div>
+  <div id="hint">Click to look around · WASD to walk · scroll to see yourself · B to dance · N next track · T to chat</div>
 </div>
 <div id="joy" class="hide"><i></i></div>
 <div id="chat" class="hide">
@@ -154,6 +155,6 @@ h1{font-weight:800;font-size:clamp(1.5rem,7.4vw,5.2rem);white-space:nowrap;width
   <form id="cform" autocomplete="off"><input id="cin" maxlength="160" placeholder="Press T or Enter to chat" spellcheck="false"><button id="csend" type="submit" aria-label="Send">↵</button></form>
 </div>
 
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>

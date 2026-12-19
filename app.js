@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { buildCity, ATM, TOWER } from './city.js'
 import { buildRooftop, EDGE } from './rooftop.js'
-import { createAudio } from './audio.js'
+import { createAudio, TRACKS } from './audio.js'
 import { createNet, cleanName } from './net.js'
 import { createPlayers } from './players.js'
 import { loadAvatars, CAST, genderOf, drawPortraits } from './avatar.js'
@@ -212,6 +212,16 @@ $('bsound').onclick = () => {
 addEventListener('keydown', e => { if (!typing() && e.code === 'KeyM') $('bsound').click() })
 const toastEl = $('toast'); let toastT
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600) }
+// your own music: Next track (or N) changes only what you hear, and is remembered on this device
+let track = Math.min(TRACKS.length - 1, Math.max(0, +localStorage.getItem('ag-t') || 0))
+const showTrack = () => { $('nowp').textContent = `♪ ${TRACKS[track].name} · ${TRACKS[track].genre}` }
+showTrack()
+$('bnext').onclick = e => {
+  e.currentTarget.blur()
+  track = (track + 1) % TRACKS.length; localStorage.setItem('ag-t', track)
+  audio?.setTrack(track); showTrack(); toast(`${TRACKS[track].name} · ${TRACKS[track].genre}`)
+}
+addEventListener('keydown', e => { if (walking && !typing() && e.code === 'KeyN') $('bnext').click() })
 
 /* ---------------- who you are ---------------- */
 // pick one of the six avatars, or your own VRM; others are told which, so they see the same one
@@ -377,7 +387,7 @@ $('enter').onclick = () => {
   $('chat').classList.remove('hide')
   updateSelf()
   try { startNet() } catch (e) { console.warn('net', e) }
-  try { audio = createAudio(); audio.start(); audio.setMuted(muted) } catch (e) { console.warn('audio', e) }
+  try { audio = createAudio(); audio.setTrack(track); audio.start(); audio.setMuted(muted) } catch (e) { console.warn('audio', e) }
   $('intro').classList.add('out'); $('hud').classList.remove('hide')
   glide = { p0: camera.position.clone(), q0: camera.quaternion.clone(), k: 0, dur: 5 }
   if (isTouch) $('hint').textContent = 'Left thumb to walk · right thumb to look'
