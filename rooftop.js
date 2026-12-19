@@ -43,8 +43,8 @@ function frondTex() {
 
 function makePalm(h, mats) {
   const p = new THREE.Group()
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(.48, .36, .8, 18), mats.pot); pot.position.y = .4; p.add(pot)
-  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, .75, 0), new THREE.Vector3(.12, h * .45, .05), new THREE.Vector3(.05, h, -.08)])
+  // no planter: the neon trunk rises straight out of the floor
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(.12, h * .45, .05), new THREE.Vector3(.05, h, -.08)])
   p.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, .085, 7), mats.trunk))
   const top = curve.getPoint(1)
   const fg = new THREE.PlaneGeometry(.75, 2.3, 1, 12)
@@ -99,9 +99,8 @@ export function buildRooftop(scene, Y) {
     metal: new THREE.MeshStandardMaterial({ color: 0x9a9ca0, metalness: .9, roughness: .25 }),
     glass: new THREE.MeshStandardMaterial({ color: 0x88aabb, metalness: .2, roughness: .05, transparent: true, opacity: .13, depthWrite: false }),
     rail: new THREE.MeshStandardMaterial({ color: 0x1c1c1e, metalness: .7, roughness: .35 }),
-    pot: new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: .9 }),
-    trunk: new THREE.MeshStandardMaterial({ color: 0x2a2219, roughness: 1 }),
-    frond: new THREE.MeshStandardMaterial({ color: 0x24301c, roughness: .9, side: THREE.DoubleSide, alphaTest: .45, map: frondTex() }),
+    trunk: new THREE.MeshStandardMaterial({ color: 0x0a1630, emissive: 0x0a6cff, emissiveIntensity: 1.3, roughness: .6 }),   // neon blue palms
+    frond: new THREE.MeshStandardMaterial({ color: 0x0a1630, emissive: 0x0a7dff, emissiveIntensity: 1.1, emissiveMap: frondTex(), roughness: .6, side: THREE.DoubleSide, alphaTest: .45, map: frondTex() }),
     sling: new THREE.MeshStandardMaterial({ color: 0x4a2c1e, roughness: .8, side: THREE.DoubleSide }),
     concrete: new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: .9 }),
     door: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb27a, emissiveIntensity: 1.6 }),
@@ -243,7 +242,7 @@ export function buildRooftop(scene, Y) {
   const lounge = [[-18.6, -10.5], [-19, -8], [-18.6, 9], [-19, 11.5], [-17.6, 15.5]]
   lounge.forEach(([x, z], i) => {
     const c = makeChair(mats); c.position.set(x, 0, z); c.rotation.y = -Math.PI / 2 + (Math.random() - .5) * .5; root.add(c)
-    colliders.push([x - .55, z - .55, x + .55, z + .55])
+    colliders.push([x - .4, z - .4, x + .4, z + .4])
   })
   for (const [x, z] of [[-17.3, -9.2], [-17.3, 10.2]]) {
     box(.7, .38, .7, mats.dark, x, .19, z)
@@ -255,7 +254,7 @@ export function buildRooftop(scene, Y) {
   // palms
   const palms = []
   for (const [x, z, h] of [[-19.6, -19.6, 3.6], [-19.8, 19.4, 3.2], [9.5, -19.4, 3.9], [-19.7, -1.8, 2.8], [12.8, 12.5, 3.3]]) {
-    const p = makePalm(h, mats); p.position.set(x, 0, z); p.rotation.y = Math.random() * 6; root.add(p); palms.push(p)
+    const p = makePalm(h, mats); p.position.set(x, 0, z); p.scale.setScalar(3); p.rotation.y = Math.random() * 6; root.add(p)   // 3x: tall neon palms; palms.push(p)
     colliders.push([x - .55, z - .55, x + .55, z + .55])
   }
 

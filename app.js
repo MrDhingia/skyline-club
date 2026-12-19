@@ -159,6 +159,7 @@ function stepPlayer(dt) {
   const moving = Math.hypot(f, s) > .1
   player.bob += dt * (moving ? speed * 2.4 : 0)
   player.moving = moving
+  if (moving && dancing) setDance(false)
   camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'))
   // scroll (or V) to step back and see yourself; all the way in is first person
   view.d += (view.want - view.d) * (1 - Math.exp(-dt * 8))
@@ -296,12 +297,20 @@ async function wearVRM(id, v) {
 const others = createPlayers(scene, Y)
 // you, as others see you: shown when you step back from first person
 const SELF = '__me'
+// dance: B or the Dance button; walking stops it. Stepping back shows you dancing
+let dancing = false
+function setDance(on) {
+  dancing = on; $('bdance').classList.toggle('on', on); $('bdance').textContent = on ? 'Stop dancing' : 'Dance'
+  if (on && view.want < .5) view.want = 3.2
+}
+$('bdance').onclick = e => { e.currentTarget.blur(); setDance(!dancing) }
+addEventListener('keydown', e => { if (walking && !typing() && e.code === 'KeyB') setDance(!dancing) })
 function updateSelf() {
   if (!entered) return
   const v = choice === 'vrm' ? myVRM?.id || '' : ''
   const before = others.all.get(SELF)?.body
   const e = others.profile(SELF, { n: myName, g: gender, v, a: choice === 'vrm' ? '' : choice })
-  e.tag.visible = false; e.body.userData.dancing = false
+  e.tag.visible = false; e.body.userData.dancing = dancing
   if (v && e.body !== before) parseVRM(myVRM.buf.slice(0)).then(vrm => others.wear(SELF, v, vrm)).catch(() => {})
 }
 let net = null, myName = ''
@@ -403,10 +412,10 @@ renderer.setAnimationLoop(() => {
   }
   others.update(dt, ATM.uTime.value)
   if (walking) {
-    others.pose(SELF, { x: player.x, z: player.z, yaw: player.yaw, m: !!player.moving })
+    others.pose(SELF, { x: player.x, z: player.z, yaw: player.yaw, m: !!player.moving, d: dancing })
     const me = others.all.get(SELF); if (me) me.body.visible = view.d > .5
   }
-  if (net && walking) net.sendPose(player.x, player.z, player.yaw, keys.size > 0 || move.x !== 0 || move.y !== 0)
+  if (net && walking) net.sendPose(player.x, player.z, player.yaw, keys.size > 0 || move.x !== 0 || move.y !== 0, dancing)
   grade.uniforms.uTime.value = ATM.uTime.value
   composer.render()
   if (++frames === 3) avatarsReady.then(() => { if (!entered) { $('enter').disabled = false; $('enter').textContent = 'Go up to the roof' } })

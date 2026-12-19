@@ -70,6 +70,7 @@ export function createPlayers(scene, Y) {
     pose(id, q) {
       const e = all.get(id); if (!e) return
       e.tx = q.x; e.tz = q.z; e.tyaw = q.yaw; e.m = q.m
+      if ('d' in q) e.body.userData.dancing = !!q.d          // they pressed dance
       if (!e.seen) { e.seen = true; e.x = q.x; e.z = q.z; e.yaw = q.yaw; e.body.visible = true }
     },
     remove,

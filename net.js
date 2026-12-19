@@ -37,7 +37,7 @@ export function createNet(h) {
     if (!d || typeof d !== 'object' || !names.has(userId)) return
     const x = +d.x, z = +d.z, y = +d.y
     if (![x, z, y].every(Number.isFinite)) return
-    h.pose(userId, { x: Math.max(-22, Math.min(22, x)), z: Math.max(-22, Math.min(22, z)), yaw: y, m: !!d.m })
+    h.pose(userId, { x: Math.max(-22, Math.min(22, x)), z: Math.max(-22, Math.min(22, z)), yaw: y, m: !!d.m, d: !!d.d })
   })
   chat.onMessage((d, { userId }) => {
     const t = cleanText(d)
@@ -64,9 +64,9 @@ export function createNet(h) {
     setProfile: (n, g, v, a) => profile.set({ n: cleanName(n), g, v: VID.test(v) ? v : '', a: AID.test(a) ? a : '' }),
     shareVRM(id, buf) { mine = id && buf ? { id, buf } : null },
     requestVRM(v) { if (!VID.test(v)) return; wanted.add(v); vreq.send({ v }).catch(() => {}) },
-    sendPose(x, z, yaw, moving) {
+    sendPose(x, z, yaw, moving, dancing) {
       const now = performance.now(); if (now - lastPose < 100) return; lastPose = now
-      pose.send({ x: +x.toFixed(2), z: +z.toFixed(2), y: +yaw.toFixed(3), m: moving ? 1 : 0 }).catch(() => {})
+      pose.send({ x: +x.toFixed(2), z: +z.toFixed(2), y: +yaw.toFixed(3), m: moving ? 1 : 0, d: dancing ? 1 : 0 }).catch(() => {})
     },
     sendChat(t) {
       const now = performance.now(); if (now - lastChat < 700) return false; lastChat = now
