@@ -21,7 +21,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #intro.out{opacity:0;visibility:hidden}
 #intro .in{max-width:560px}
 .kick{font-family:'JetBrains Mono',monospace;font-size:.72rem;letter-spacing:.32em;color:var(--red);text-transform:uppercase}
-h1{font-weight:800;font-size:clamp(2rem,9.2vw,6.4rem);letter-spacing:.04em;line-height:.95;margin:.35em 0 .3em;
+h1{font-weight:800;font-size:clamp(1.5rem,7.4vw,5.2rem);white-space:nowrap;width:max-content;position:relative;left:50%;transform:translateX(-50%);letter-spacing:.04em;line-height:.95;margin:.35em 0 .3em;
   background:linear-gradient(#fff 30%,#ffb39f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 60px rgba(255,59,31,.25)}
 .lead{color:var(--dim);font-size:1.02rem;line-height:1.55;font-weight:500}
 .bars{display:flex;gap:9px;justify-content:center;margin:26px 0 30px;height:46px}
@@ -53,7 +53,7 @@ h1{font-weight:800;font-size:clamp(2rem,9.2vw,6.4rem);letter-spacing:.04em;line-
 #joy{position:fixed;z-index:11;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.05);pointer-events:none}
 #joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(255,59,31,.55);box-shadow:0 0 18px rgba(255,59,31,.6)}
 .touch #cross{display:none}
-@media (max-width:640px){.brand small{display:none}#hint{font-size:.6rem}}
+@media (max-width:640px){.brand small{display:none}#hint{font-size:.6rem}#online{display:none}}
 #who{display:flex;flex-direction:column;gap:12px;align-items:center;margin:0 auto 22px;max-width:640px}
 #pname{width:100%;max-width:320px;padding:13px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(10,10,14,.55);color:#f3ece6;
   font:600 1rem Syne,system-ui,sans-serif;text-align:center;letter-spacing:.04em;outline:none}
@@ -102,7 +102,7 @@ h1{font-weight:800;font-size:clamp(2rem,9.2vw,6.4rem);letter-spacing:.04em;line-
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","trystero":"https://esm.sh/trystero@0.27.0","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js",
- "./app.js":"./app.js?v=8","./atmos.js":"./atmos.js?v=8","./audio.js":"./audio.js?v=8","./avatar.js":"./avatar.js?v=8","./city.js":"./city.js?v=8","./lightrig.js":"./lightrig.js?v=8","./net.js":"./net.js?v=8","./players.js":"./players.js?v=8","./retarget.js":"./retarget.js?v=8","./rooftop.js":"./rooftop.js?v=8","./vrm.js":"./vrm.js?v=8"}}
+ "./app.js":"./app.js?v=9","./atmos.js":"./atmos.js?v=9","./audio.js":"./audio.js?v=9","./avatar.js":"./avatar.js?v=9","./city.js":"./city.js?v=9","./lightrig.js":"./lightrig.js?v=9","./net.js":"./net.js?v=9","./players.js":"./players.js?v=9","./retarget.js":"./retarget.js?v=9","./rooftop.js":"./rooftop.js?v=9","./vrm.js":"./vrm.js?v=9"}}
 </script>
 </head>
 <body>
@@ -154,6 +154,6 @@ h1{font-weight:800;font-size:clamp(2rem,9.2vw,6.4rem);letter-spacing:.04em;line-
   <form id="cform" autocomplete="off"><input id="cin" maxlength="160" placeholder="Press T or Enter to chat" spellcheck="false"><button id="csend" type="submit" aria-label="Send">↵</button></form>
 </div>
 
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>
