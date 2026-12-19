@@ -1,10 +1,9 @@
 // The party terrace on the roof: red neon slat wall, long bar with red under-glow, gravel floor,
-// palms, butterfly chairs, guests and bartenders, glass balustrade and the lift you arrive in.
+// palms, butterfly chairs, glass balustrade and the lift you arrive in.
 // Local coordinates: x east, z south, y up from the roof deck. The afterglow is in the west (-x).
 import * as THREE from 'three'
 import { buildRig } from './lightrig.js'
 import { buildAtmos } from './atmos.js'
-import { blobShadow } from './avatar.js'
 
 const RED = 0xff2a12
 export const EDGE = 21.2   // how far from the centre you can walk (the glass rail is just beyond)
@@ -66,34 +65,6 @@ function makePalm(h, mats) {
   return p
 }
 
-function makePerson(mat, opts = {}) {
-  const g = new THREE.Group(), s = opts.scale || 1
-  const add = (geo, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); g.add(m); return m }
-  if (opts.sitting) {
-    add(new THREE.CapsuleGeometry(.075, .38, 4, 8), -.1, .36, -.2, Math.PI / 2)
-    add(new THREE.CapsuleGeometry(.075, .38, 4, 8), .1, .36, -.2, Math.PI / 2)
-    add(new THREE.CapsuleGeometry(.07, .35, 4, 8), -.1, .17, -.42)
-    add(new THREE.CapsuleGeometry(.07, .35, 4, 8), .1, .17, -.42)
-    const torso = add(new THREE.CapsuleGeometry(.19, .42, 4, 10), 0, .72, .05, -.28)
-    g.userData.head = add(new THREE.SphereGeometry(.115, 14, 10), 0, 1.13, .13)
-    g.userData.torso = torso
-  } else {
-    add(new THREE.CapsuleGeometry(.08, .72, 4, 8), -.1, .44, 0)
-    add(new THREE.CapsuleGeometry(.08, .72, 4, 8), .1, .44, 0)
-    g.userData.torso = add(new THREE.CapsuleGeometry(opts.wide ? .22 : .19, .5, 4, 10), 0, 1.2, 0)
-    add(new THREE.CapsuleGeometry(.055, .52, 4, 8), -.27, 1.17, .04, .15, .12)
-    add(new THREE.CapsuleGeometry(.055, .52, 4, 8), .27, 1.17, .04, .15, -.12)
-    g.userData.head = add(new THREE.SphereGeometry(.115, 14, 10), 0, 1.66, 0)
-    if (opts.hair) add(new THREE.SphereGeometry(.16, 12, 10), 0, 1.72, -.02)
-  }
-  g.scale.setScalar(s)
-  g.userData.ph = Math.random() * 6
-  g.userData.sitting = !!opts.sitting
-  g.userData.hair = !!opts.hair
-  g.userData.headY = g.userData.head.position.y
-  return g
-}
-
 function makeChair(mats) {
   const g = new THREE.Group()
   const rod = new THREE.CylinderGeometry(.015, .015, 1.15, 6)
@@ -128,7 +99,6 @@ export function buildRooftop(scene, Y) {
     metal: new THREE.MeshStandardMaterial({ color: 0x9a9ca0, metalness: .9, roughness: .25 }),
     glass: new THREE.MeshStandardMaterial({ color: 0x88aabb, metalness: .2, roughness: .05, transparent: true, opacity: .13, depthWrite: false }),
     rail: new THREE.MeshStandardMaterial({ color: 0x1c1c1e, metalness: .7, roughness: .35 }),
-    person: new THREE.MeshStandardMaterial({ color: 0x2a2624, roughness: .75 }),
     pot: new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: .9 }),
     trunk: new THREE.MeshStandardMaterial({ color: 0x2a2219, roughness: 1 }),
     frond: new THREE.MeshStandardMaterial({ color: 0x24301c, roughness: .9, side: THREE.DoubleSide, alphaTest: .45, map: frondTex() }),
@@ -289,27 +259,6 @@ export function buildRooftop(scene, Y) {
     colliders.push([x - .55, z - .55, x + .55, z + .55])
   }
 
-  // people
-  const people = []
-  const place = (p, x, z, ry) => { p.position.set(x, 0, z); p.rotation.y = ry; root.add(p); people.push(p); const sh = blobShadow(p.userData.sitting ? 1.1 : .8); sh.position.set(x, .035, z); root.add(sh) }
-  // the DJ, behind the decks, facing the floor
-  const dj = makePerson(mats.person, { hair: true }); place(dj, DX + 1.05, 0, -Math.PI / 2); dj.userData.dj = true
-  // bartenders behind the west bar, facing east
-  place(makePerson(mats.person, { wide: true }), BX - 1.5, -3.6, Math.PI / 2)
-  place(makePerson(mats.person, { hair: true }), BX - 1.6, .6, Math.PI / 2)
-  place(makePerson(mats.person, {}), BX - 1.4, 4.4, Math.PI / 2)
-  // guests at the bar
-  ;[[BX + 1.5, -5.6, -Math.PI / 2], [BX + 1.6, -4.8, -Math.PI / 2.4, { hair: true }], [BX + 1.4, 1.8, -Math.PI / 2], [BX + 2.3, 2.6, -2.2, { wide: true }], [BX + 1.5, 6.2, -Math.PI / 1.8, { hair: true }]]
-    .forEach(([x, z, r, o]) => { place(makePerson(mats.person, o || {}), x, z, r); colliders.push([x - .35, z - .35, x + .35, z + .35]) })
-  // dancing in front of the booth
-  ;[[8.6, -1.6, Math.PI / 2], [8.2, 1.2, Math.PI / 2.3, { hair: true }], [7.4, -.2, Math.PI / 1.8, { wide: true }], [9.2, 3.0, Math.PI / 2, { hair: true }], [7.0, 2.4, Math.PI / 2.6]]
-    .forEach(([x, z, r, o]) => { const p = makePerson(mats.person, o || {}); p.userData.dancer = true; place(p, x, z, r); colliders.push([x - .35, z - .35, x + .35, z + .35]) })
-  // in the lounge
-  ;[[-18.6, -10.5], [-18.6, 9], [-17.6, 15.5]].forEach(([x, z]) => place(makePerson(mats.person, { sitting: true }), x + .05, z, -Math.PI / 2))
-  // at the rail, looking at the sea
-  ;[[-6, -20.4, Math.PI], [-5.2, -20.5, Math.PI * .95, { hair: true }], [3.5, -20.3, Math.PI * 1.05]]
-    .forEach(([x, z, r, o]) => { place(makePerson(mats.person, o || {}), x, z, r); colliders.push([x - .35, z - .35, x + .35, z + .35]) })
-
   // soft warm light strip at the foot of the rail
   for (const [w, d, x, z] of [[43, .05, 0, -21.3], [43, .05, 0, 21.3], [.05, 43, -21.3, 0], [.05, 43, 21.3, 0]]) {
     const s = box(w, .04, d, new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffa36b, emissiveIntensity: .35 }), x, .14, z)
@@ -320,26 +269,11 @@ export function buildRooftop(scene, Y) {
 
   const hemi = new THREE.HemisphereLight(0x4a6874, 0x2a1410, 1.1); root.add(hemi)
 
-  const npcs = []; let npcAnimate = null, lastT = null
   return {
     root, colliders,
     spawn: { x: 13.2, z: 18.2, yaw: Math.PI * .38 },
     musicPos: new THREE.Vector3(DX, Y + 2.5, 0),
-    // swap the standing crowd for the rigged character models once they've loaded
-    useModels(make, animate) {
-      for (const p of [...people]) {
-        if (p.userData.sitting) continue
-        const a = make(p.userData.hair ? 'f' : 'm')
-        if (!a.userData.mixer) return
-        a.position.copy(p.position); a.position.y = 0; a.rotation.y = p.rotation.y
-        a.userData.npcDance = !!(p.userData.dancer || p.userData.dj || Math.random() < .3)
-        root.remove(p); people.splice(people.indexOf(p), 1); root.add(a); npcs.push(a)
-      }
-      npcAnimate = animate
-    },
     update(t, beat, camera) {
-      const dt = Math.min(.05, Math.max(0, t - (lastT ?? t))); lastT = t
-      if (npcAnimate) npcs.forEach(a => npcAnimate(a, dt, 0, a.userData.npcDance))
       rig.update(t, beat, camera)
       atmos.update(t, beat)
       const pulse = 1 + beat * .35
@@ -352,13 +286,6 @@ export function buildRooftop(scene, Y) {
       cones.forEach((c, i) => { c.position.x = DX + .6 - (i % 2 ? .48 : .44) - beat * .035 })   // cones pump on the kick
       platters.forEach(p => p.rotation.y = -t * 3.5)
       leds.forEach(([l, k]) => l.material.emissiveIntensity = (k / 6 < beat * 1.1 + .15) ? 4 : .2)
-      people.forEach(p => {
-        const ph = p.userData.ph
-        if (p.userData.torso) p.userData.torso.rotation.z = Math.sin(t * 1.1 + ph) * .04
-        p.userData.head.position.y = p.userData.headY + Math.max(0, Math.sin(t * Math.PI * 2 * 118 / 60 + ph)) * .02
-        p.position.y = p.userData.sitting ? 0 : Math.max(0, Math.sin(t * Math.PI * 118 / 60 + ph)) * (p.userData.dancer || p.userData.dj ? .07 : .015)
-        if (p.userData.dancer) p.rotation.y += Math.sin(t * .9 + ph) * .004
-      })
       palms.forEach(p => p.children.forEach(f => { if (f.userData.sway !== undefined) f.rotation.z = Math.sin(t * .8 + f.userData.sway) * .06 }))
     },
   }
