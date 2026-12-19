@@ -54,7 +54,7 @@ h1{font-weight:800;font-size:clamp(2rem,9.2vw,6.4rem);letter-spacing:.04em;line-
 #joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(255,59,31,.55);box-shadow:0 0 18px rgba(255,59,31,.6)}
 .touch #cross{display:none}
 @media (max-width:640px){.brand small{display:none}#hint{font-size:.6rem}}
-#who{display:flex;flex-direction:column;gap:12px;align-items:center;margin:0 auto 22px;max-width:560px}
+#who{display:flex;flex-direction:column;gap:12px;align-items:center;margin:0 auto 22px;max-width:640px}
 #pname{width:100%;max-width:320px;padding:13px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(10,10,14,.55);color:#f3ece6;
   font:600 1rem Syne,system-ui,sans-serif;text-align:center;letter-spacing:.04em;outline:none}
 #pname:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(255,59,31,.25)}
@@ -65,7 +65,7 @@ h1{font-weight:800;font-size:clamp(2rem,9.2vw,6.4rem);letter-spacing:.04em;line-
 #vclear{padding:6px 14px;border-radius:999px;border:1px dashed rgba(255,255,255,.25);background:transparent;color:rgba(243,236,230,.62);
   font:600 .62rem 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
 #vclear:hover{border-color:var(--red);color:#fff}
-.apick{display:grid;grid-template-columns:repeat(7,62px);gap:6px;justify-content:center}
+.apick{display:grid;grid-template-columns:repeat(9,62px);gap:6px;justify-content:center}
 .apick button{position:relative;padding:0 0 4px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(10,10,14,.5);
   color:rgba(243,236,230,.72);cursor:pointer;display:flex;flex-direction:column;align-items:center;overflow:hidden;transition:border-color .2s,box-shadow .2s,transform .2s}
 .apick button:hover{border-color:rgba(255,255,255,.4);transform:translateY(-2px)}
@@ -76,7 +76,7 @@ h1{font-weight:800;font-size:clamp(2rem,9.2vw,6.4rem);letter-spacing:.04em;line-
 .apick .up{width:100%;aspect-ratio:120/168;display:grid;place-items:center;font:300 1.4rem Syne,system-ui;font-style:normal;color:rgba(243,236,230,.5);
   border-bottom:1px dashed rgba(255,255,255,.18)}
 #vtile.has .up{color:#9db6ff}
-@media (max-width:520px){.apick{grid-template-columns:repeat(4,62px)}}
+@media (max-width:660px){.apick{grid-template-columns:repeat(5,58px)}}
 #vinfo{min-height:1em;font:500 .7rem 'JetBrains Mono',monospace;letter-spacing:.06em;color:rgba(243,236,230,.55)}
 #vinfo.err{color:#ff7a66}
 .gpick button.on{background:rgba(255,59,31,.18);border-color:var(--red);color:#fff;box-shadow:0 0 18px rgba(255,59,31,.35)}
@@ -116,6 +116,8 @@ h1{font-weight:800;font-size:clamp(2rem,9.2vw,6.4rem);letter-spacing:.04em;line-
     <form id="who" autocomplete="off" onsubmit="return false">
       <input id="pname" maxlength="18" placeholder="Your name" aria-label="Your name" spellcheck="false">
       <div class="apick" id="apick" role="radiogroup" aria-label="Choose your avatar">
+        <button type="button" data-a="female" role="radio"><canvas width="120" height="168"></canvas><span>Female</span></button>
+        <button type="button" data-a="male" role="radio"><canvas width="120" height="168"></canvas><span>Male</span></button>
         <button type="button" data-a="kate" role="radio"><canvas width="120" height="168"></canvas><span>Kate</span></button>
         <button type="button" data-a="lydia" role="radio"><canvas width="120" height="168"></canvas><span>Lydia</span></button>
         <button type="button" data-a="erika" role="radio"><canvas width="120" height="168"></canvas><span>Erika</span></button>

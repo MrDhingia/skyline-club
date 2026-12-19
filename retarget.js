@@ -24,6 +24,15 @@ export const RIG_CC0 = {           // Quaternius "Ultimate Modular" characters (
   // their feet are separate (IK) bones: as a target, glue each to the end of its lower leg
   feet: [['FootL', 'LowerLegL', 'LowerLegL_end'], ['FootR', 'LowerLegR', 'LowerLegR_end']],
 }
+export const RIG_MIXAMO = {        // Mixamo-rigged models (three.js drops the colon: mixamorig:Hips -> mixamorigHips)
+  hips: 'mixamorigHips', left: 'mixamorigLeftUpLeg', right: 'mixamorigRightUpLeg', up: 'mixamorigSpine2',
+  parts: Object.fromEntries(Object.entries({ spine: ['Spine', 'Spine1'], chest: ['Spine1', 'Spine2'], upperChest: ['Spine2', 'Neck'], neck: ['Neck', 'Head'], head: ['Head', 'HeadTop_End'],
+    leftShoulder: ['LeftShoulder', 'LeftArm'], leftUpperArm: ['LeftArm', 'LeftForeArm'], leftLowerArm: ['LeftForeArm', 'LeftHand'], leftHand: ['LeftHand', null],
+    rightShoulder: ['RightShoulder', 'RightArm'], rightUpperArm: ['RightArm', 'RightForeArm'], rightLowerArm: ['RightForeArm', 'RightHand'], rightHand: ['RightHand', null],
+    leftUpperLeg: ['LeftUpLeg', 'LeftLeg'], leftLowerLeg: ['LeftLeg', 'LeftFoot'], leftFoot: ['LeftFoot', 'LeftToeBase'],
+    rightUpperLeg: ['RightUpLeg', 'RightLeg'], rightLowerLeg: ['RightLeg', 'RightFoot'], rightFoot: ['RightFoot', 'RightToeBase'] })
+    .map(([k, [a, b]]) => [k, ['mixamorig' + a, b && 'mixamorig' + b]])),
+}
 export const RIG_UAL = {           // Quaternius Universal Animation Library (Unreal-style names)
   hips: 'pelvis', left: 'thigh_l', right: 'thigh_r', up: 'spine_03',
   parts: { spine: ['spine_01', 'spine_02'], chest: ['spine_02', 'spine_03'], upperChest: ['spine_03', 'neck_01'], neck: ['neck_01', 'Head'], head: ['Head', null],

@@ -210,8 +210,8 @@ function toast(m) { toastEl.textContent = m; toastEl.classList.add('on'); clearT
 // pick one of the six avatars, or your own VRM; others are told which, so they see the same one
 const PRESETS = [...CAST.f, ...CAST.m]
 let choice = localStorage.getItem('ag-a') || ''
-if (!PRESETS.includes(choice) && choice !== 'vrm') choice = localStorage.getItem('ag-g') === 'f' ? 'kate' : 'kyle'
-let lastPreset = PRESETS.includes(choice) ? choice : PRESETS.includes(localStorage.getItem('ag-p')) ? localStorage.getItem('ag-p') : 'kyle'
+if (!PRESETS.includes(choice) && choice !== 'vrm') choice = localStorage.getItem('ag-g') === 'f' ? 'female' : 'male'
+let lastPreset = PRESETS.includes(choice) ? choice : PRESETS.includes(localStorage.getItem('ag-p')) ? localStorage.getItem('ag-p') : 'male'
 let gender = genderOf(lastPreset)
 const pname = $('pname'); pname.value = localStorage.getItem('ag-n') || ''
 const atiles = [...document.querySelectorAll('#apick button')]

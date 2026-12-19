@@ -1,20 +1,22 @@
-// Visitors' avatars: six grown-up characters from "100Avatars" by Polygonal Mind, released into the public
-// domain (CC0) as VRM files: Kate, Lydia and Erika for women, Kyle, Robert and Biz Dude for men. Each visitor
-// gets one picked from their id, so everyone on the roof sees the same person. All are scaled to one height.
+// Visitors' avatars. "male" and "female" are AFTERGLOW's own rigged models (models/afterglow-*.glb); the others
+// are grown-up characters from "100Avatars" by Polygonal Mind, released into the public domain (CC0) as VRM
+// files: Kate, Lydia and Erika, Kyle, Robert and Biz Dude. A visitor's pick is shared, so everyone sees the
+// same person; without one, one is picked from their id. All are scaled to one height.
 // Their idle, walk and dance are Idle_Loop, Walk_Loop and Dance_Loop from Quaternius's Universal Animation
 // Library (CC0, models/cc0-moves.glb); retarget.js carries those onto any humanoid rig.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js'
-import { sampleMotion, bobAt, RIG_UAL } from './retarget.js'
+import { sampleMotion, applyMotion, bindRig, bobAt, RIG_UAL, RIG_MIXAMO } from './retarget.js'
 import { parseVRM, dressVRM, disposeVRM } from './vrm.js'
 
 export const HEAD_TIME = { value: 0 }   // kept for players.js
 export const AVATAR_HEIGHT = 1.75
 export const CAST = {
-  f: ['kate', 'lydia', 'erika'],
-  m: ['kyle', 'robert', 'bizdude'],
+  f: ['female', 'kate', 'lydia', 'erika'],
+  m: ['male', 'kyle', 'robert', 'bizdude'],
 }
+const GLB = { male: 'afterglow-male.glb', female: 'afterglow-female.glb' }      // rigged glTF (Mixamo skeleton)
 const RIM = { f: 0xff3d9a, m: 0x3d7bff }
 
 const MOTION = {}, FILES = new Map()
@@ -24,7 +26,7 @@ export function loadAvatars() {
   const loader = new GLTFLoader()
   const get = url => new Promise((res, rej) => loader.load(url, res, undefined, rej))
   // start fetching the avatar files now; each is parsed per visitor
-  for (const n of [...CAST.f, ...CAST.m]) fileOf(n)
+  for (const n of [...CAST.f, ...CAST.m]) if (!GLB[n]) fileOf(n)
   ready = get('./models/cc0-moves.glb').then(moves => {
     // body-frame motion of every clip, sampled once and then fitted to each avatar
     const clip = n => moves.animations.find(c => c.name === n)
@@ -54,15 +56,62 @@ function light(vrm, rim) {
   })
 }
 
-// a visitor's body: an empty group at once, dressed with their avatar as soon as it's parsed
+/* ---------- the rigged glTF avatars: loaded once, cloned per visitor ---------- */
+const GLBS = new Map()
+function glbOf(name, rim) {
+  if (!GLBS.has(name)) GLBS.set(name, new Promise((res, rej) => new GLTFLoader().load('./models/' + GLB[name], res, undefined, rej)).then(gltf => {
+    const root = gltf.scene, mats = new Map()
+    root.traverse(o => {
+      if (!o.isMesh) return
+      o.frustumCulled = false
+      if (!mats.has(o.material)) mats.set(o.material, glowing(o.material, rim))
+      o.material = mats.get(o.material)
+    })
+    root.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(root, true), scale = AVATAR_HEIGHT / (box.max.y - box.min.y)
+    return { root, scale, minY: box.min.y * scale, clips: null }
+  }))
+  return GLBS.get(name)
+}
+// keep the model's own textures, lift them a little for the party lighting and add the soft edge glow
+function glowing(src, rim) {
+  const m = src.clone()
+  if (m.map) { m.emissiveMap = m.map; m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = .22 }
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uRim = { value: new THREE.Color(rim) }
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance += uRim * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.6) * .55;`)
+  }
+  return m
+}
+const MIXAMO_VIBE = { hips: 'mixamorigHips', spine: 'mixamorigSpine', chest: 'mixamorigSpine1', neck: 'mixamorigNeck', head: 'mixamorigHead',
+  leftUpperArm: 'mixamorigLeftArm', rightUpperArm: 'mixamorigRightArm' }
+async function dressGLB(g, name, k) {
+  const src = await glbOf(name, RIM[k])
+  const model = SkeletonUtils.clone(src.root)
+  model.scale.multiplyScalar(src.scale); model.position.y = -src.minY
+  g.add(model)
+  if (!src.clips) { const rig = bindRig(model, RIG_MIXAMO); src.clips = Object.fromEntries(['idle', 'walk', 'dance'].map(c => [c, applyMotion(rig, MOTION[c])])) }
+  const mixer = new THREE.AnimationMixer(model), A = {}
+  for (const c of ['idle', 'walk', 'dance']) { A[c] = mixer.clipAction(src.clips[c]); A[c].play(); A[c].setEffectiveWeight(0) }
+  A.idle.time = Math.random() * A.idle.getClip().duration; A.dance.time = Math.random() * A.dance.getClip().duration
+  const by = {}; model.traverse(o => { by[o.name] ??= o })
+  const bones = Object.fromEntries(Object.entries(MIXAMO_VIBE).map(([h, n]) => [h, by[n]]).filter(([, o]) => o))
+  Object.assign(g.userData, { mixer, A, model, baseY: model.position.y, bones, w: { idle: 1, walk: 0, dance: 0 } })
+}
+
+// a visitor's body: an empty group at once, dressed with their avatar as soon as it's ready
 export const genderOf = name => CAST.f.includes(name) ? 'f' : 'm'
 export function makeAvatar(gender, seed = Math.random() * 1e9, pick = '') {
   const known = [...CAST.f, ...CAST.m].includes(pick)
   const k = known ? genderOf(pick) : gender === 'f' ? 'f' : 'm', g = new THREE.Group()
   const name = known ? pick : CAST[k][Math.floor(seed) % CAST[k].length]
   g.userData = { dancing: Math.random() < .3, avatar: name }
-  Promise.all([ready, fileOf(name)]).then(([, buf]) => parseVRM(buf.slice(0))).then(vrm => {
-    if (g.userData.removed || g.userData.vrm) { disposeVRM(vrm); return }       // gone, or wearing their own VRM
+  const gone = () => g.userData.removed || g.userData.vrm || g.userData.mixer      // gone, or already wearing something
+  if (GLB[name]) ready.then(() => { if (!gone()) return dressGLB(g, name, k) }).catch(e => console.warn('[afterglow] avatar', name, e))
+  else Promise.all([ready, fileOf(name)]).then(([, buf]) => parseVRM(buf.slice(0))).then(vrm => {
+    if (gone()) { disposeVRM(vrm); return }
     light(vrm, RIM[k])
     dressVRM(g, vrm, AVATAR_HEIGHT)
   }).catch(e => console.warn('[afterglow] avatar', name, e))
@@ -80,12 +129,14 @@ export async function drawPortraits(w, h, each) {
   const cam = new THREE.PerspectiveCamera(22, w / h, .1, 30); cam.position.set(0, .95, 5.6); cam.lookAt(0, .88, 0)
   try {
     for (const k of ['f', 'm']) for (const name of CAST[k]) {
-      const vrm = await parseVRM((await fileOf(name)).slice(0)); light(vrm, RIM[k])
-      const g = new THREE.Group(); g.userData = {}; dressVRM(g, vrm, AVATAR_HEIGHT)
+      const g = new THREE.Group(); g.userData = {}
+      let vrm = null
+      if (GLB[name]) await dressGLB(g, name, k)
+      else { vrm = await parseVRM((await fileOf(name)).slice(0)); light(vrm, RIM[k]); dressVRM(g, vrm, AVATAR_HEIGHT) }
       const u = g.userData; u.w.idle = 1; u.A.idle.time = .4; u.A.dance.time = 0
       animateAvatar(g, 1e-3, 0, false)
       scene.add(g); g.updateMatrixWorld(true); r.render(scene, cam); each(name, k, r.domElement)
-      scene.remove(g); u.mixer.stopAllAction(); disposeVRM(vrm)
+      scene.remove(g); u.mixer.stopAllAction(); if (vrm) disposeVRM(vrm)
     }
   } finally { r.dispose(); r.forceContextLoss() }
 }
@@ -93,16 +144,22 @@ export async function drawPortraits(w, h, each) {
 // a gentle vibe on top of the idle, in time with the 118 bpm track: a nod on every beat, a slow sway and
 // twist every two beats. VRM normalized bones start unrotated, so small turns about the body's axes are enough.
 const _vq = new THREE.Quaternion(), _ax = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }
+const _pq = new THREE.Quaternion(), _mq = new THREE.Quaternion(), _v = new THREE.Vector3()
 function vibe(u, k) {
-  const H = u.vrm.humanoid, f = u.vrm.meta?.metaVersion === '0' ? -1 : 1      // VRM 0.x faces the other way
+  const H = u.vrm?.humanoid, f = u.vrm?.meta?.metaVersion === '0' ? -1 : 1     // VRM 0.x faces the other way
   u.vph ??= Math.random() * .3
   const ph = (performance.now() / 1000 + u.vph) * Math.PI * 2 * 118 / 60
   const nod = (1 - Math.cos(ph)) / 2, sway = Math.sin(ph / 2)
   u.vsave = new Map()
+  if (!H) u.model.updateWorldMatrix(true, true)
   const turn = (bone, axis, a) => {
-    const n = H.getNormalizedBoneNode(bone); if (!n || !a) return
+    const n = H ? H.getNormalizedBoneNode(bone) : u.bones?.[bone]; if (!n || !a) return
     if (!u.vsave.has(n)) u.vsave.set(n, n.quaternion.clone())
-    n.quaternion.multiply(_vq.setFromAxisAngle(_ax[axis], a * k))
+    if (H) { n.quaternion.multiply(_vq.setFromAxisAngle(_ax[axis], a * k)); return }
+    // a rigged model's bones have their own axes: turn about the body's axis, expressed in the bone's parent
+    u.model.getWorldQuaternion(_mq); n.parent.getWorldQuaternion(_pq)
+    _v.copy(_ax[axis]).applyQuaternion(_mq).applyQuaternion(_pq.invert())
+    n.quaternion.premultiply(_vq.setFromAxisAngle(_v, a * k))
   }
   turn('neck', 'x', f * nod * .07); turn('head', 'x', f * nod * .09)
   turn('spine', 'z', sway * .045); turn('chest', 'z', -sway * .03); turn('head', 'z', sway * .04)
@@ -123,7 +180,7 @@ export function animateAvatar(g, dt, walk, dance) {
   // undo last frame's vibe first: the mixer only rewrites a bone when its animated value changes
   if (u.vsave) { for (const [n, q] of u.vsave) n.quaternion.copy(q); u.vsave = null }
   u.mixer.update(dt)
-  if (u.vrm && u.w.idle > .02) vibe(u, u.w.idle)
+  if ((u.vrm || u.bones) && u.w.idle > .02) vibe(u, u.w.idle)
   // the dance's hip bounce (stored as a fraction of hip height) moves the whole figure, so feet stay planted
   u.model.position.y = u.baseY + bobAt(u.A.dance.getClip(), u.A.dance.time) * u.w.dance * u.model.scale.y
   u.vrm?.update(dt)                                        // copy the posed normalized bones onto the real ones
