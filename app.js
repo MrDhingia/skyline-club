@@ -82,7 +82,7 @@ const city = buildCity(scene)
 const roof = buildRooftop(scene, Y)
 
 /* ---------------- player ---------------- */
-const player = { x: roof.spawn.x, z: roof.spawn.z, yaw: roof.spawn.yaw, pitch: -.1, bob: 0 }
+const player = { x: roof.spawn.x, z: roof.spawn.z, yaw: roof.spawn.yaw, body: roof.spawn.yaw, pitch: -.1, bob: 0 }
 const keys = new Set()
 let walking = false
 const typing = () => document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)
@@ -93,6 +93,9 @@ addEventListener('blur', () => keys.clear())
 const canvas = renderer.domElement
 let dragging = null
 canvas.addEventListener('click', () => { if (walking && !isTouch && document.pointerLockElement !== canvas) { try { canvas.requestPointerLock?.()?.catch?.(() => {}) } catch {} } })
+// right-click lets the mouse go, like Esc (and never opens the browser menu over the scene)
+canvas.addEventListener('contextmenu', e => e.preventDefault())
+canvas.addEventListener('mousedown', e => { if (e.button === 2 && document.pointerLockElement === canvas) document.exitPointerLock() })
 document.addEventListener('pointerlockchange', () => { $('cross').style.opacity = document.pointerLockElement === canvas ? 1 : .35 })
 addEventListener('mousemove', e => {
   if (!walking || document.pointerLockElement !== canvas) return
@@ -160,6 +163,9 @@ function stepPlayer(dt) {
   player.bob += dt * (moving ? speed * 2.4 : 0)
   player.moving = moving
   if (moving && dancing) setDance(false)
+  // your body: in first person, or while walking, it turns to where you look; standing still in the
+  // step-back view the mouse swings the camera around you, so you can see your front
+  if (view.d < .5 || moving) { let d = player.yaw - player.body; d = Math.atan2(Math.sin(d), Math.cos(d)); player.body += d * (view.d < .5 ? 1 : 1 - Math.exp(-dt * 10)) }
   camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'))
   // scroll (or V) to step back and see yourself; all the way in is first person
   view.d += (view.want - view.d) * (1 - Math.exp(-dt * 8))
@@ -412,10 +418,10 @@ renderer.setAnimationLoop(() => {
   }
   others.update(dt, ATM.uTime.value)
   if (walking) {
-    others.pose(SELF, { x: player.x, z: player.z, yaw: player.yaw, m: !!player.moving, d: dancing })
+    others.pose(SELF, { x: player.x, z: player.z, yaw: player.body, m: !!player.moving, d: dancing })
     const me = others.all.get(SELF); if (me) me.body.visible = view.d > .5
   }
-  if (net && walking) net.sendPose(player.x, player.z, player.yaw, keys.size > 0 || move.x !== 0 || move.y !== 0, dancing)
+  if (net && walking) net.sendPose(player.x, player.z, player.body, keys.size > 0 || move.x !== 0 || move.y !== 0, dancing)
   grade.uniforms.uTime.value = ATM.uTime.value
   composer.render()
   if (++frames === 3) avatarsReady.then(() => { if (!entered) { $('enter').disabled = false; $('enter').textContent = 'Go up to the roof' } })
