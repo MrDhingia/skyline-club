@@ -1,5 +1,5 @@
 // The party terrace on the roof: red neon slat wall, long bar with red under-glow, gravel floor,
-// palms, butterfly chairs, glass balustrade and the lift you arrive in.
+// butterfly chairs, glass balustrade and the lift you arrive in.
 // Local coordinates: x east, z south, y up from the roof deck. The afterglow is in the west (-x).
 import * as THREE from 'three'
 import { buildRig } from './lightrig.js'
@@ -26,43 +26,6 @@ function gravelTex() {
       if (Math.random() < .3) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(x + r * .5, y + r * .5, r * .7, 0, 7); g.fill() }
     }
   }, 9)
-}
-
-function frondTex() {
-  return canvasTex(128, 512, (g, w, h) => {
-    g.clearRect(0, 0, w, h)
-    g.strokeStyle = '#fff'; g.lineCap = 'round'
-    g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 0); g.stroke()
-    g.lineWidth = 3.2
-    for (let y = h - 10; y > 8; y -= 9) {
-      const k = Math.sin((1 - y / h) * Math.PI) * .9 + .1, len = (w / 2 - 4) * k
-      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w / 2, y); g.quadraticCurveTo(w / 2 + s * len * .5, y - 6, w / 2 + s * len, y - 26 * k); g.stroke() }
-    }
-  })
-}
-
-function makePalm(h, mats) {
-  const p = new THREE.Group()
-  // no planter: the neon trunk rises straight out of the floor
-  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(.12, h * .45, .05), new THREE.Vector3(.05, h, -.08)])
-  p.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, .085, 7), mats.trunk))
-  const top = curve.getPoint(1)
-  const fg = new THREE.PlaneGeometry(.75, 2.3, 1, 12)
-  const pos = fg.attributes.position
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i) + 1.15   // 0..2.3 along the frond
-    pos.setXYZ(i, pos.getX(i) * (1 - y / 2.6), y * .55, -y * y * .22)
-  }
-  fg.computeVertexNormals()
-  const n = 11
-  for (let i = 0; i < n; i++) {
-    const f = new THREE.Mesh(fg, mats.frond)
-    f.position.copy(top)
-    f.rotation.set(-.35 - Math.random() * .7, i / n * Math.PI * 2 + Math.random() * .3, 0, 'YXZ')
-    f.userData.sway = Math.random() * 6
-    p.add(f)
-  }
-  return p
 }
 
 function makeChair(mats) {
@@ -99,8 +62,6 @@ export function buildRooftop(scene, Y) {
     metal: new THREE.MeshStandardMaterial({ color: 0x9a9ca0, metalness: .9, roughness: .25 }),
     glass: new THREE.MeshStandardMaterial({ color: 0x88aabb, metalness: .2, roughness: .05, transparent: true, opacity: .13, depthWrite: false }),
     rail: new THREE.MeshStandardMaterial({ color: 0x1c1c1e, metalness: .7, roughness: .35 }),
-    trunk: new THREE.MeshStandardMaterial({ color: 0x0a1630, emissive: 0x0a6cff, emissiveIntensity: 1.3, roughness: .6 }),   // neon blue palms
-    frond: new THREE.MeshStandardMaterial({ color: 0x0a1630, emissive: 0x0a7dff, emissiveIntensity: 1.1, emissiveMap: frondTex(), roughness: .6, side: THREE.DoubleSide, alphaTest: .45, map: frondTex() }),
     sling: new THREE.MeshStandardMaterial({ color: 0x4a2c1e, roughness: .8, side: THREE.DoubleSide }),
     concrete: new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: .9 }),
     door: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb27a, emissiveIntensity: 1.6 }),
@@ -251,13 +212,6 @@ export function buildRooftop(scene, Y) {
     colliders.push([x - .45, z - .45, x + .45, z + .45])
   }
 
-  // palms
-  const palms = []
-  for (const [x, z, h] of [[-19.6, -19.6, 3.6], [-19.8, 19.4, 3.2], [9.5, -19.4, 3.9], [-19.7, -1.8, 2.8], [12.8, 12.5, 3.3]]) {
-    const p = makePalm(h, mats); p.position.set(x, 0, z); p.scale.setScalar(3); p.rotation.y = Math.random() * 6; root.add(p)   // 3x: tall neon palms; palms.push(p)
-    colliders.push([x - .55, z - .55, x + .55, z + .55])
-  }
-
   // soft warm light strip at the foot of the rail
   for (const [w, d, x, z] of [[43, .05, 0, -21.3], [43, .05, 0, 21.3], [.05, 43, -21.3, 0], [.05, 43, 21.3, 0]]) {
     const s = box(w, .04, d, new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffa36b, emissiveIntensity: .35 }), x, .14, z)
@@ -285,7 +239,6 @@ export function buildRooftop(scene, Y) {
       cones.forEach((c, i) => { c.position.x = DX + .6 - (i % 2 ? .48 : .44) - beat * .035 })   // cones pump on the kick
       platters.forEach(p => p.rotation.y = -t * 3.5)
       leds.forEach(([l, k]) => l.material.emissiveIntensity = (k / 6 < beat * 1.1 + .15) ? 4 : .2)
-      palms.forEach(p => p.children.forEach(f => { if (f.userData.sway !== undefined) f.rotation.z = Math.sin(t * .8 + f.userData.sway) * .06 }))
     },
   }
 }
