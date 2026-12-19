@@ -1,4 +1,4 @@
-// Visitors' avatars. "male" and "female" are UnMonday's own rigged models (models/unmonday-*.glb); the others
+// Visitors' avatars. "male" and "female" are Skyline Club's own rigged models (models/skyline-*.glb); the others
 // are grown-up characters from "100Avatars" by Polygonal Mind, released into the public domain (CC0) as VRM
 // files: Kate, Lydia and Erika, Kyle, Robert and Biz Dude. A visitor's pick is shared, so everyone sees the
 // same person; without one, one is picked from their id. All are scaled to one height.
@@ -17,7 +17,7 @@ export const CAST = {
   f: ['female', 'kate', 'lydia', 'erika'],
   m: ['male', 'kyle', 'robert', 'bizdude'],
 }
-const GLB = { male: 'unmonday-male.glb', female: 'unmonday-female.glb' }      // rigged glTF (Mixamo skeleton)
+const GLB = { male: 'skyline-male.glb', female: 'skyline-female.glb' }      // rigged glTF (Mixamo skeleton)
 const RIM = { f: 0xff3d9a, m: 0x3d7bff }
 
 const MOTION = {}, FILES = new Map()
@@ -117,12 +117,12 @@ export function makeAvatar(gender, seed = Math.random() * 1e9, pick = '') {
   const name = known ? pick : CAST[k][Math.floor(seed) % CAST[k].length]
   g.userData = { dancing: Math.random() < .3, avatar: name }
   const gone = () => g.userData.removed || g.userData.vrm || g.userData.mixer      // gone, or already wearing something
-  if (GLB[name]) ready.then(() => { if (!gone()) return dressGLB(g, name, k) }).catch(e => console.warn('[unmonday] avatar', name, e))
+  if (GLB[name]) ready.then(() => { if (!gone()) return dressGLB(g, name, k) }).catch(e => console.warn('[skyline] avatar', name, e))
   else Promise.all([ready, fileOf(name)]).then(([, buf]) => parseVRM(buf.slice(0))).then(vrm => {
     if (gone()) { disposeVRM(vrm); return }
     light(vrm, RIM[k])
     dressVRM(g, vrm, AVATAR_HEIGHT)
-  }).catch(e => console.warn('[unmonday] avatar', name, e))
+  }).catch(e => console.warn('[skyline] avatar', name, e))
   return g
 }
 

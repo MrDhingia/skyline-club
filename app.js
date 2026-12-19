@@ -296,7 +296,7 @@ async function wearVRM(id, v) {
     const buf = await fetchVRM(v)
     if (others.all.get(id)?.v !== v) return
     others.wear(id, v, await parseVRM(buf.slice(0)))
-  } catch (e) { console.warn('[unmonday] VRM avatar', e) }
+  } catch (e) { console.warn('[skyline] VRM avatar', e) }
 }
 
 /* ---------------- other people + chat ---------------- */
@@ -390,10 +390,10 @@ addEventListener('resize', () => {
 })
 
 // load the character models while the city builds; then dress the rooftop crowd with them too
-const avatarsReady = loadAvatars().catch(e => console.warn('[unmonday] avatars', e))
+const avatarsReady = loadAvatars().catch(e => console.warn('[skyline] avatars', e))
 avatarsReady.then(() => drawPortraits(120, 168, (name, k, src) => {
   const c = document.querySelector(`#apick [data-a="${name}"] canvas`); c?.getContext('2d').drawImage(src, 0, 0, c.width, c.height)
-})).catch(e => console.warn('[unmonday] portraits', e))
+})).catch(e => console.warn('[skyline] portraits', e))
 
 /* ---------------- loop ---------------- */
 const timer = new THREE.Timer(); timer.connect(document)
