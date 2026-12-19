@@ -58,7 +58,7 @@ export function createPlayers(scene, Y) {
   }
   function remove(id) {
     const e = all.get(id); if (!e) return
-    root.remove(e.body)
+    root.remove(e.body); e.body.userData.removed = true
     e.body.userData.mixer?.stopAllAction()
     if (e.body.userData.vrm) disposeVRM(e.body.userData.vrm)
     e.body.traverse(o => { if (o.isSprite) { o.material.map?.dispose(); o.material.dispose() } })   // model geometry and materials are shared

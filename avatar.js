@@ -1,76 +1,70 @@
-// Visitors as rigged 3D characters with their own animations. Both models are by Quaternius, released into the
-// public domain (CC0): "Casual Character" (man) and "Animated Woman", via poly.pizza. They share one skeleton and
-// come with idle and walk clips. The dance is "Dance_Loop" from Quaternius's Universal Animation Library (CC0),
-// carried onto these rigs by retarget.js.
-// Clothes keep a dimmed version of their own colours, with a soft edge glow: pink for female, blue for male.
+// Visitors' avatars: six grown-up characters from "100Avatars" by Polygonal Mind, released into the public
+// domain (CC0) as VRM files: Kate, Lydia and Erika for women, Kyle, Robert and Biz Dude for men. Each visitor
+// gets one picked from their id, so everyone on the roof sees the same person. All are scaled to one height.
+// Their idle and walk come from Quaternius's CC0 "Casual Character" and the dance is "Dance_Loop" from his
+// Universal Animation Library (CC0); retarget.js carries those onto any humanoid rig.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js'
-import { sampleMotion, applyMotion, bindRig, bobAt, RIG_CC0, RIG_UAL } from './retarget.js'
+import { sampleMotion, bobAt, RIG_CC0, RIG_UAL } from './retarget.js'
+import { parseVRM, dressVRM, disposeVRM } from './vrm.js'
 
 export const HEAD_TIME = { value: 0 }   // kept for players.js
-
-function dressed(src, rim, strength) {
-  const m = new THREE.MeshStandardMaterial({ color: src.color.clone().multiplyScalar(.62), roughness: .7, metalness: .05 })
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uRim = { value: new THREE.Color(rim) }
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.5);
-        totalEmissiveRadiance += uRim * fr * ${strength.toFixed(2)}; }`)
-  }
-  return m
+export const AVATAR_HEIGHT = 1.75
+const CAST = {
+  f: ['kate', 'lydia', 'erika'],
+  m: ['kyle', 'robert', 'bizdude'],
 }
+const RIM = { f: 0xff3d9a, m: 0x3d7bff }
 
-const SRC = {}, MOTION = {}
+const MOTION = {}, FILES = new Map()
 let ready = null
 export function loadAvatars() {
   if (ready) return ready
   const loader = new GLTFLoader()
   const get = url => new Promise((res, rej) => loader.load(url, res, undefined, rej))
-  ready = Promise.all([get('./models/cc0-man.glb'), get('./models/cc0-woman.glb'), get('./models/cc0-dance.glb')]).then(([man, woman, dance]) => {
-    const prep = (gltf, height, rim) => {
-      const root = gltf.scene, cache = new Map()
-      root.traverse(o => {
-        if (!o.isMesh) return
-        o.frustumCulled = false
-        const mats = Array.isArray(o.material) ? o.material : [o.material]
-        const out = mats.map(mt => { if (!cache.has(mt)) cache.set(mt, dressed(mt, rim, .32)); return cache.get(mt) })
-        o.material = Array.isArray(o.material) ? out : out[0]
-      })
-      root.updateMatrixWorld(true)
-      const box = new THREE.Box3().setFromObject(root, true), s = height / (box.max.y - box.min.y)
-      const clip = n => gltf.animations.find(c => c.name.endsWith('|' + n))
-      return { root, scale: s, minY: box.min.y * s, clips: { idle: clip('Idle_Neutral') || clip('Idle'), walk: clip('Walk') } }
-    }
-    SRC.m = prep(man, 1.78, 0x3d7bff)
-    SRC.f = prep(woman, 1.68, 0xff3d9a)
-    // body-frame motion of every clip, sampled once: the dance comes from the CC0 animation library's rig
+  // start fetching the avatar files now; each is parsed per visitor
+  for (const n of [...CAST.f, ...CAST.m]) fileOf(n)
+  ready = Promise.all([get('./models/cc0-man.glb'), get('./models/cc0-dance.glb')]).then(([man, dance]) => {
+    const clip = n => man.animations.find(c => c.name.endsWith('|' + n))
+    // body-frame motion of every clip, sampled once and then fitted to each avatar
+    MOTION.idle = sampleMotion(SkeletonUtils.clone(man.scene), RIG_CC0, clip('Idle_Neutral') || clip('Idle'))
+    MOTION.walk = sampleMotion(SkeletonUtils.clone(man.scene), RIG_CC0, clip('Walk'))
     MOTION.dance = sampleMotion(dance.scene, RIG_UAL, dance.animations.find(c => c.name === 'Dance_Loop'))
-    MOTION.idle = sampleMotion(SkeletonUtils.clone(SRC.m.root), RIG_CC0, SRC.m.clips.idle)
-    MOTION.walk = sampleMotion(SkeletonUtils.clone(SRC.m.root), RIG_CC0, SRC.m.clips.walk)
-    for (const k of ['m', 'f']) SRC[k].clips.dance = applyMotion(bindRig(SRC[k].root, RIG_CC0), MOTION.dance)
   })
   return ready
 }
-// sampled idle / walk / dance, for carrying onto uploaded VRM avatars (vrm.js)
+const fileOf = n => {
+  if (!FILES.has(n)) FILES.set(n, fetch(`./models/cc0-${n}.vrm`).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer() }))
+  return FILES.get(n)
+}
 export const motions = () => MOTION
 
-export function makeAvatar(gender) {
-  const src = SRC[gender === 'f' ? 'f' : 'm']
-  const g = new THREE.Group()
-  if (!src) return g                                       // models not loaded yet
-  const model = SkeletonUtils.clone(src.root)
-  model.scale.multiplyScalar(src.scale); model.position.y = -src.minY
-  model.rotation.y = Math.PI                                // the files face the other way
-  g.add(model)
-  const mixer = new THREE.AnimationMixer(model)
-  const A = {}
-  for (const k of ['idle', 'walk', 'dance']) { A[k] = mixer.clipAction(src.clips[k]); A[k].play(); A[k].setEffectiveWeight(0) }
-  A.idle.time = Math.random() * src.clips.idle.duration
-  A.dance.time = Math.random() * src.clips.dance.duration
-  A.dance.timeScale = .92 + Math.random() * .16
-  g.userData = { mixer, A, model, baseY: model.position.y, w: { idle: 1, walk: 0, dance: 0 }, dancing: Math.random() < .6 }
+// lift the toon shading for the dark party lighting and add the soft pink / blue edge glow
+function light(vrm, rim) {
+  vrm.scene.traverse(o => {
+    if (!o.isMesh) return
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m.isMToonMaterial) continue
+      m.shadeColorFactor?.lerp(m.color, .55)
+      if (m.map && m.emissive) { m.emissiveMap = m.map; m.emissive.setScalar(1); m.emissiveIntensity = .38 }
+      m.parametricRimColorFactor?.set(rim)
+      m.parametricRimFresnelPowerFactor = 2.6; m.parametricRimLiftFactor = .02
+      m.needsUpdate = true
+    }
+  })
+}
+
+// a visitor's body: an empty group at once, dressed with their avatar as soon as it's parsed
+export function makeAvatar(gender, seed = Math.random() * 1e9) {
+  const g = new THREE.Group(), k = gender === 'f' ? 'f' : 'm'
+  const name = CAST[k][Math.floor(seed) % CAST[k].length]
+  g.userData = { dancing: Math.random() < .6, avatar: name }
+  Promise.all([ready, fileOf(name)]).then(([, buf]) => parseVRM(buf.slice(0))).then(vrm => {
+    if (g.userData.removed || g.userData.vrm) { disposeVRM(vrm); return }       // gone, or wearing their own VRM
+    light(vrm, RIM[k])
+    dressVRM(g, vrm, AVATAR_HEIGHT)
+  }).catch(e => console.warn('[afterglow] avatar', name, e))
   return g
 }
 
@@ -87,7 +81,7 @@ export function animateAvatar(g, dt, walk, dance) {
   u.mixer.update(dt)
   // the dance's hip bounce (stored as a fraction of hip height) moves the whole figure, so feet stay planted
   u.model.position.y = u.baseY + bobAt(u.A.dance.getClip(), u.A.dance.time) * u.w.dance * u.model.scale.y
-  u.vrm?.update(dt)                                        // VRM: copy the posed normalized bones onto the real ones
+  u.vrm?.update(dt)                                        // copy the posed normalized bones onto the real ones
 }
 
 // soft round contact shadow to sit a figure on the ground

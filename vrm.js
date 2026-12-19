@@ -26,18 +26,25 @@ export async function parseVRM(buf) {
   return vrm
 }
 
-// put a parsed VRM into a visitor's body group, replacing the default figure; animateAvatar drives it
-export function dressVRM(body, vrm) {
+// put a parsed VRM into a visitor's body group (optionally scaled to a height); animateAvatar drives it
+export function dressVRM(body, vrm, height = 0) {
   const u = body.userData
   if (u.model) { u.mixer?.stopAllAction(); body.remove(u.model) }
   if (u.vrm) disposeVRM(u.vrm)
   // VRM faces +Z like the CC0 files, so it gets the same half turn and the dance code applies as is
   const model = new THREE.Group(); model.rotation.y = Math.PI; model.add(vrm.scene)
+  let baseY = 0
+  if (height) {                                            // scale to a set height, feet on the floor
+    vrm.scene.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(vrm.scene, true), sc = height / (box.max.y - box.min.y)
+    model.scale.setScalar(sc); baseY = -box.min.y * sc
+  }
+  model.position.y = baseY
   body.add(model)
   const rig = bindVRM(vrm), M = motions(), mixer = new THREE.AnimationMixer(vrm.scene), A = {}
   for (const k of ['idle', 'walk', 'dance']) { A[k] = mixer.clipAction(applyMotion(rig, M[k])); A[k].play(); A[k].setEffectiveWeight(0) }
   A.idle.time = Math.random() * A.idle.getClip().duration; A.dance.time = Math.random() * A.dance.getClip().duration
-  Object.assign(u, { mixer, A, model, baseY: 0, vrm, w: { idle: 1, walk: 0, dance: 0 } })
+  Object.assign(u, { mixer, A, model, baseY, vrm, w: { idle: 1, walk: 0, dance: 0 } })
   u.dancing ??= Math.random() < .6
 }
 

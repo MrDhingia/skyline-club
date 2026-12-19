@@ -9,7 +9,7 @@ import { buildRooftop, EDGE } from './rooftop.js'
 import { createAudio } from './audio.js'
 import { createNet, cleanName } from './net.js'
 import { createPlayers } from './players.js'
-import { loadAvatars, makeAvatar, animateAvatar } from './avatar.js'
+import { loadAvatars } from './avatar.js'
 import { parseVRM, disposeVRM, VRM_MAX } from './vrm.js'
 
 const $ = id => document.getElementById(id)
@@ -333,7 +333,7 @@ addEventListener('resize', () => {
 })
 
 // load the character models while the city builds; then dress the rooftop crowd with them too
-const avatarsReady = loadAvatars().then(() => roof.useModels?.(makeAvatar, animateAvatar)).catch(e => console.warn('[afterglow] avatars', e))
+const avatarsReady = loadAvatars().catch(e => console.warn('[afterglow] avatars', e))
 
 /* ---------------- loop ---------------- */
 const timer = new THREE.Timer(); timer.connect(document)
